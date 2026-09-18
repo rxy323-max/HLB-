@@ -152,14 +152,31 @@ tbody tr:hover td{background:var(--alt)}
 .vs-top .r{margin-left:auto;display:flex;gap:8px;align-items:center;flex:none}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
 @media(max-width:1250px){.kpis{grid-template-columns:repeat(2,1fr)}}
-.kp{border:1px solid var(--line);border-radius:var(--r-md);padding:11px 13px;background:var(--alt)}
-.kp .v{font-family:var(--mono);font-size:21px;font-weight:600;line-height:1.1;color:var(--ink)}
+.kp{border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px 11px;background:var(--alt)}
+.kp .kl{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp .v{font-family:var(--mono);font-size:21px;font-weight:600;line-height:1.1;color:var(--ink);margin-top:7px}
 .kp .v.ok{color:var(--ok)}.kp .v.err{color:var(--err)}
+.kp .vu{font-size:11.5px;color:var(--ink-3);margin-top:3px}
+/* the file count and the rule count are different units - the rule keeps them apart */
+.kp .kd{border-top:1px dashed var(--line);margin:10px 0 8px}
+.kp .kf{font-size:11px;color:var(--err);font-family:var(--mono);margin-top:3px}
 .kp .k{font-size:11.5px;color:var(--ink-3);margin-top:4px}
 .kp .mark{display:inline-block;padding:0 7px;border-radius:9px;border:1px solid var(--line);color:var(--ink-3);font-size:10px}
 .kp .mark.on{border-color:var(--primary-border);background:var(--primary-bg);color:var(--primary-deep)}
-.kp .ks{display:block;font-size:10.5px;color:var(--ink-3);font-family:var(--mono);margin-top:2px}
+.kp .ks{display:block;font-size:11px;color:var(--ink-3);font-family:var(--mono)}
 .kp .ks .e{color:var(--err)}.kp .ks .o{color:var(--ok)}.kp .ks .p{color:var(--primary-deep)}
+.ptab{border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;margin-bottom:14px}
+.prow{display:flex;align-items:center;gap:12px;padding:8px 12px;border-top:1px solid var(--line);font-size:12.5px}
+.prow:first-child{border-top:0}
+.prow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .tk{width:96px;flex:none;color:var(--ink-3)}
+.prow .c{width:132px;flex:none;font-family:var(--mono);color:var(--ink-3)}
+.prow .c.ok{color:var(--ok)}
+.prow .b{width:110px;flex:none;text-align:right}
+.prow .b .e{color:var(--err)}
+.prow.hd{background:var(--alt);font-size:10.5px;letter-spacing:.04em;color:var(--ink-3)}
+.prow.hd .c,.prow.hd .n,.prow.hd .tk{font-family:inherit;color:var(--ink-3)}
 .rrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:8px}
 .rrow:last-child{margin-bottom:0}
 .rrow .n{flex:1;min-width:0;font-size:13px}
@@ -555,6 +572,8 @@ const UPLOADED=25, AGE_DAYS=12, AGE_CAP=90;   // the File Center's file list for
 let RULES=[],FIELDS=[],CHECK=[],DEFECTS=[];
 const S={scn:'manual',stpSwitch:1,noGtee:0,open:{vsum:1,def:1,chk:0},expand:0,dlg:null,
   sync:{sel:{}},archAt:'14:02',pullAt:'',dseq:0,busy:0,route:null,phase:'',blocks:[],
+  // what moved since the snapshot before this one - the other half of "last refreshed"
+  inbox:{rules:0,files:0,ids:[]},
   addDef:{cat:'',types:[],rect:0,ver:0,sr:'',cr:''},
   // round 2 = Sales has replaced the documents the defects named and the Case has
   // been revalidated end to end. replaced lists what came back; showAll unfolds
@@ -577,11 +596,20 @@ const NAVFOR=()=>isSales()
 const $=i=>document.getElementById(i);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
+/* What CRA has already concluded. An engine verdict is not a conclusion - every
+   expert rule on an OCR file still has to be marked by CRA, accepted or overridden -
+   so the summary counts marks, not verdicts. On the manual track the mark is the
+   pass/fail CRA left behind in the File Center, so mcSt carries it. */
+const CONCLUDED=['S52','F22','S51','EB-STMP-1','F23','X-NRIC-1','N01','A153',
+  'I67','F21','V14','V11','V12','V13','G31','G32','B41','P71','I34'];
+
 function reset(scn){
-  RULES=R0.map(r=>Object.assign({},r,{st:r.mcSt==='pend'?'eye':''}));
+  RULES=R0.map(r=>Object.assign({},r,{st:r.mcSt==='pend'?'eye':'',
+    cra:r.mc?(r.mcSt!=='pend'?1:0):(CONCLUDED.includes(r.id)?1:0)}));
   FIELDS=F0.map(f=>Object.assign({},f));
   CHECK=CK0.map(c=>Object.assign({},c,{on:0}));
   DEFECTS=[];S.sync={sel:{}};S.route=null;S.busy=0;S.pullAt='';S.dseq=0;S.expand=0;
+  S.inbox={rules:0,files:0,ids:[]};
   S.round=1;S.replaced=[];S.showAll=0;S.unread={waiting:1,stuck:2};
   S.noGtee = scn==='stp'?1:0;
   /* One defect CRA raised by hand, carried from the start: no rule, no document.
@@ -625,6 +653,10 @@ function applyRound2(files){
   // each half of the split scan clears on its own upload, never on the other's
   set('N02',1,'cleared','');
   set('V15',1,'cleared','');
+  /* A rule that moved this round loses the conclusion CRA gave it, because that
+     conclusion was about the value the rule used to read. The progress count has to
+     hand those documents back rather than carry a stale mark over the rerun. */
+  const reopened=RULES.filter(r=>r.chg&&r.cra); reopened.forEach(r=>{r.cra=0;});
   S.round=2; S.pullAt=new Date().toTimeString().slice(0,5);
 }
 // A rule earns a place in the focused view if this round moved it, or if it reads a
@@ -643,13 +675,20 @@ const rSettled=()=>rTotal()-rPend().length-rEye().length;
    and defects are what a file turns out to owe - so the numbers that guide the
    next action are file counts, with the rule detail underneath them. */
 const filesOf=rs=>[...new Set(rs.map(r=>r.file))].length;
+const isBad=r=>!r.pass&&r.st!=='pending'&&r.st!=='eye';
+/* Progress and outcome are two different questions. Progress answers "how much is
+   still mine to do", outcome answers "what did it turn out to owe" - so a file with
+   a failing rule still counts as concluded once CRA has marked every rule on it.
+   Keeping them apart is the only way 11/19 does not get read as "11 are clean". */
+const fileDone=rs=>rs.length>0&&rs.every(r=>r.cra);
+function track(rs){
+  const m=new Map();
+  rs.forEach(r=>{if(!m.has(r.file))m.set(r.file,[]); m.get(r.file).push(r);});
+  return {files:m.size, filesDone:[...m.values()].filter(fileDone).length,
+    rules:rs.length, rulesDone:rs.filter(r=>r.cra).length, bad:rs.filter(isBad).length};
+}
 function fileStats(){
-  const oc=RULES.filter(r=>!r.mc), mc=RULES.filter(r=>r.mc);
-  const bad=r=>!r.pass&&r.st!=='pending'&&r.st!=='eye';
-  return {exp:filesOf(RULES),
-    ocr:filesOf(oc), ocrFail:oc.filter(bad).length,
-    mc:filesOf(mc), mcPend:mc.filter(r=>r.st==='eye').length,
-    mcPass:mc.filter(r=>r.pass).length, mcFail:mc.filter(bad).length};
+  return {all:track(RULES), ocr:track(RULES.filter(r=>!r.mc)), mc:track(RULES.filter(r=>r.mc))};
 }
 const rulesOK=()=>rFail().length===0&&rPend().length===0;
 /* The defect is anchored to the document, not to the rule. One document with five
@@ -682,8 +721,16 @@ const canNext=()=>craDone();
 
 function pullRules(){
   const n=rPend().length; rPend().forEach(r=>{r.pass=1;r.st='';});
+  /* Conclusions made in the File Center arrive between two refreshes; the inbox holds
+     them until a refresh drains it. The summary is a snapshot, so nothing lands on
+     the boxes until CRA asks for a new one. */
+  const inb=S.inbox||{rules:0,files:0,ids:[]};
+  (inb.ids||[]).forEach(id=>{const r=RULES.find(x=>x.id===id); if(r)r.cra=1;});
+  S.inbox={rules:0,files:0,ids:[]};
   S.pullAt=new Date().toTimeString().slice(0,5);
-  return n?`${n} rule(s) re-extracted, conclusion updated`:'No change in rule conclusions';
+  if(n) return `${n} rule(s) re-extracted, conclusion updated`;
+  return inb.rules||inb.files?`${inb.rules} conclusion(s), ${inb.files} re-upload(s) picked up`
+                             :'No change in rule conclusions';
 }
 // FSD 3.9.7 method 3, on the file dimension: creates a defect for every document
 // that has failing rules and no defect yet, refreshes the ones that already exist,
@@ -810,13 +857,20 @@ function mod(k,icon,title,body,right){
 
 function vsumBody(){
   const fl=rFail(),pd=rPend(),ok=rulesOK(),ul=unlinked().length;
-  const kpi=(v,k,cls,sub)=>`<div class="kp"><div class="v ${cls||''}">${v}</div>
-    <div class="k">${k}${sub?`<span class="ks">${sub}</span>`:''}</div></div>`;
-  const F=fileStats(), eye=rEye().length;
-  // Expert-rule validation either has more to conclude or it is done. That is the
-  // mark on the second box - it says there is something in the File Center to read,
-  // without putting another count on the page.
-  const working=pd.length+eye>0;
+  /* Each box is built the same way: which files it counts, how far they have got,
+     then a rule under it and the same progress in rules. The rule is what keeps the
+     two units apart - a file count and a rule count sitting in one paragraph is what
+     made the box hard to read. */
+  const kpi=(k,v,unit,cls,sub,foot)=>`<div class="kp"><div class="kl">${k}</div>
+    <div class="v ${cls||''}">${v}</div><div class="vu">${unit}</div>
+    <div class="kd"></div><div class="ks">${sub}</div>
+    ${foot?`<div class="kf">${foot}</div>`:''}</div>`;
+  const F=fileStats();
+  // The big number is file progress; the line under the rule is the same progress in
+  // rules. Failures stay on the box but come second - the first question on a
+  // handover is how much is left, not what went wrong.
+  const prog=(t,lb)=>kpi(lb,`${t.filesDone} / ${t.files}`,'concluded',t.filesDone>=t.files?'ok':'',
+    `${t.rulesDone} / ${t.rules} rules`, t.bad?`${t.bad} not passed`:'');
   return `<div class="vs-top">
       <span><div class="sd">Rule opinions from File Center \u00b7 Last refreshed <b>${S.pullAt||S.archAt}</b></div></span>
       <span class="r">
@@ -824,18 +878,35 @@ function vsumBody(){
         <button class="btn btn-sm btn-pri" data-link="fc">Open File Center</button></span>
     </div>
     <div class="kpis">
-      ${kpi(`${ckMandOn()}/${ckMand().length}`,'Mandatory Files',ckMandOn()>=ckMand().length?'ok':'err',
-        `${UPLOADED} uploaded in total`)}
-      ${kpi(F.exp,'Files Under Expert Rules','',
-        `<span class="mark ${working?'on':''}">${working?'Validating':'Validated'}</span>`)}
-      ${kpi(F.ocr,'OCR Files','',
-        F.ocrFail?`<b class="e">${F.ocrFail}</b> rule(s) failed`:'no rule failed')}
-      ${kpi(F.mc,'Manual Check Files','',
-        `<b class="p">${F.mcPend}</b> pending \u00b7 <b class="o">${F.mcPass}</b> passed \u00b7 <b class="e">${F.mcFail}</b> failed`)}
+      ${kpi('Mandatory Files',`${ckMandOn()} / ${ckMand().length}`,'checked',
+        ckMandOn()>=ckMand().length?'ok':'',`${UPLOADED} files uploaded`)}
+      ${prog(F.all,'All Files')}
+      ${prog(F.ocr,'OCR Files')}
+      ${prog(F.mc,'Manual Check Files')}
     </div>
     <button class="btn btn-sm" data-act="expand">${S.expand?'Collapse detail':'View detail'}</button>
-    ${S.expand?`<div style="margin-top:14px">${ruleDetail(fl,pd,ul)}</div>`:''}`;
+    ${S.expand?`<div style="margin-top:14px">${progressTable()}${ruleDetail(fl,pd,ul)}</div>`:''}`;
 }
+
+/* The expanded view is those same two numbers once per document, so the CRA taking
+   the case over can see which documents are still owed to them instead of reading
+   the totals and guessing. Unfinished documents sort first. */
+function progressTable(){
+  const m=new Map();
+  RULES.forEach(r=>{if(!m.has(r.file))m.set(r.file,[]); m.get(r.file).push(r);});
+  const rows=[...m].sort((a,b)=>(fileDone(a[1])?1:0)-(fileDone(b[1])?1:0))
+    .map(([fn,rs])=>{
+      const done=rs.filter(r=>r.cra).length, bad=rs.filter(isBad).length;
+      return `<div class="prow"><span class="n">${esc(fn)}</span>
+        <span class="tk">${rs[0].mc?'Manual Check':'OCR'}</span>
+        <span class="c ${fileDone(rs)?'ok':''}">${done} / ${rs.length} concluded</span>
+        <span class="b">${bad?`<b class="e">${bad} not passed</b>`:'&mdash;'}</span></div>`;
+    }).join('');
+  return `<div class="ptab"><div class="prow hd"><span class="n">DOCUMENT</span>
+      <span class="tk">TRACK</span><span class="c">RULES CONCLUDED</span><span class="b">OUTCOME</span></div>
+    ${rows}</div>`;
+}
+
 
 /* One rule, one state. The defect is made on the document above, so the row does
    not carry a second action or a second way of saying the same thing. */
@@ -1478,6 +1549,16 @@ window.addEventListener('message',e=>{
     toast(`Defect #${d.uploaded.defect} answered · ${d.uploaded.file} uploaded without AI`);
   }
   if(d.ocr){ S.unread={waiting:d.ocr.waiting|0,stuck:d.ocr.stuck|0}; S.open.vsum=1; render(); }
+  /* CRA concluded a rule over in the File Center. The summary does not pick it up on
+     its own - it waits in the inbox until Refresh Rules is pressed, because the page
+     is a snapshot and a snapshot that moves by itself is not one. */
+  if(d.concluded){
+    const id=d.concluded.rule, r=RULES.find(x=>x.id===id);
+    S.inbox=S.inbox||{rules:0,files:0,ids:[]};
+    if(r&&!r.cra&&!(S.inbox.ids||[]).includes(id)){
+      S.inbox.ids=(S.inbox.ids||[]).concat([id]); S.inbox.rules++;
+    }
+  }
   /* Verified in front of the document, closed in the ledger. Rectified comes with
      it: the document that answered the defect is the rectification. */
   if(d.verified){
@@ -1535,7 +1616,7 @@ initChrome(); reset('manual'); render();
     var why = bar.querySelector('.why');
     if (why) bar.insertBefore(nav, why); else bar.appendChild(nav);
   }
-  if (why0()) why0().textContent = 'Prototype build ' + '2026-09-15';
+  if (why0()) why0().textContent = 'Prototype build ' + '2026-09-18';
   function why0(){ return bar && bar.querySelector('.why'); }
 
   function go(to){ parent.postMessage({ nav: to }, '*'); }
@@ -1563,6 +1644,11 @@ initChrome(); reset('manual'); render();
      or the two screens disagree about what is still open. */
   document.addEventListener('defect:verified', function(e){
     parent.postMessage({ verified: e.detail }, '*');
+  });
+  /* A rule concluded here is progress the summary counts. It travels to the
+     workbench's inbox and shows up on the next Refresh Rules. */
+  document.addEventListener('rule:concluded', function(e){
+    parent.postMessage({ concluded: e.detail }, '*');
   });
   // marks which prototype this frame is, so the host can address it
   parent.postMessage({ hello: HERE }, '*');
@@ -3487,6 +3573,10 @@ function concludeRule(f,i,k,why,bulk){
   const a=f.alerts[i]; if(!a) return;
   a.res=k==='pass'?'Passed':'Not passed';
   a.ovr=((k==='pass')===!engFail(a))?0:1; a.bulk=bulk?1:0; a.by=roleNm(); a.why=why||'';
+  /* The workbench summary counts CRA's marks, not the engine's verdicts, so every
+     conclusion made here has to reach it. It arrives as a snapshot to be pulled on
+     the next Refresh Rules, never as a number that moves on its own. */
+  document.dispatchEvent(new CustomEvent('rule:concluded',{detail:{rule:a.id,file:f.nm}}));
   if(!bulk){ renderDt(); render(); }
 }
 let WHY=null;
@@ -3852,7 +3942,7 @@ render();
     var why = bar.querySelector('.why');
     if (why) bar.insertBefore(nav, why); else bar.appendChild(nav);
   }
-  if (why0()) why0().textContent = 'Prototype build ' + '2026-09-15';
+  if (why0()) why0().textContent = 'Prototype build ' + '2026-09-18';
   function why0(){ return bar && bar.querySelector('.why'); }
 
   function go(to){ parent.postMessage({ nav: to }, '*'); }
@@ -3880,6 +3970,11 @@ render();
      or the two screens disagree about what is still open. */
   document.addEventListener('defect:verified', function(e){
     parent.postMessage({ verified: e.detail }, '*');
+  });
+  /* A rule concluded here is progress the summary counts. It travels to the
+     workbench's inbox and shows up on the next Refresh Rules. */
+  document.addEventListener('rule:concluded', function(e){
+    parent.postMessage({ concluded: e.detail }, '*');
   });
   // marks which prototype this frame is, so the host can address it
   parent.postMessage({ hello: HERE }, '*');
@@ -3971,6 +4066,7 @@ render();
     if (d.uploaded) { relay('wb', { uploaded: d.uploaded }); return; }
     if (d.ocr) { relay('wb', { ocr: d.ocr }); return; }
     if (d.verified) { relay('wb', { verified: d.verified }); return; }
+    if (d.concluded) { relay('wb', { concluded: d.concluded }); return; }
     /* A desk opened the File Center on a defect. Remember the door so Back returns
        through it, and hand the view across rather than letting the File Center
        guess who is looking. */
