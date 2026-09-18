@@ -14,8 +14,19 @@ import re, os, datetime
 STAMP = datetime.date.today().strftime('%Y-%m-%d')
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WB = open(os.path.join(HERE, 'cra-workbench.html'), encoding='utf-8').read()
-FC = open(os.path.join(HERE, 'doc-center-proto.html'), encoding='utf-8').read()
+
+# The two fragments are committed under their delivery names; the working copies
+# keep the older ones. Take whichever is present so the build runs from a clean
+# checkout as well as from a working directory.
+def frag(*names):
+    for n in names:
+        p = os.path.join(HERE, n)
+        if os.path.exists(p):
+            return open(p, encoding='utf-8').read()
+    raise SystemExit('none of %s found in %s' % (', '.join(names), HERE))
+
+WB = frag('HLB_CRA工作台原型.html', 'cra-workbench.html')
+FC = frag('HLB_文件中心原型.html', 'doc-center-proto.html')
 
 # each prototype is authored as a fragment; the artifact skeleton normally
 # supplies the document shell, so give each iframe its own.
@@ -78,6 +89,11 @@ button,select,input,textarea{font-size:inherit;line-height:inherit;color:inherit
      or the two screens disagree about what is still open. */
   document.addEventListener('defect:verified', function(e){
     parent.postMessage({ verified: e.detail }, '*');
+  });
+  /* A rule concluded here is progress the summary counts. It travels to the
+     workbench's inbox and shows up on the next Refresh Rules. */
+  document.addEventListener('rule:concluded', function(e){
+    parent.postMessage({ concluded: e.detail }, '*');
   });
   // marks which prototype this frame is, so the host can address it
   parent.postMessage({ hello: HERE }, '*');
@@ -201,6 +217,7 @@ html,body{height:100%%;margin:0;background:#0d1424}
     if (d.uploaded) { relay('wb', { uploaded: d.uploaded }); return; }
     if (d.ocr) { relay('wb', { ocr: d.ocr }); return; }
     if (d.verified) { relay('wb', { verified: d.verified }); return; }
+    if (d.concluded) { relay('wb', { concluded: d.concluded }); return; }
     /* A desk opened the File Center on a defect. Remember the door so Back returns
        through it, and hand the view across rather than letting the File Center
        guess who is looking. */

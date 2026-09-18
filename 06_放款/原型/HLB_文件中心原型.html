@@ -1884,6 +1884,10 @@ function concludeRule(f,i,k,why,bulk){
   const a=f.alerts[i]; if(!a) return;
   a.res=k==='pass'?'Passed':'Not passed';
   a.ovr=((k==='pass')===!engFail(a))?0:1; a.bulk=bulk?1:0; a.by=roleNm(); a.why=why||'';
+  /* The workbench summary counts CRA's marks, not the engine's verdicts, so every
+     conclusion made here has to reach it. It arrives as a snapshot to be pulled on
+     the next Refresh Rules, never as a number that moves on its own. */
+  document.dispatchEvent(new CustomEvent('rule:concluded',{detail:{rule:a.id,file:f.nm}}));
   if(!bulk){ renderDt(); render(); }
 }
 let WHY=null;
