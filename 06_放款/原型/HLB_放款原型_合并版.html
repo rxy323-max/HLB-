@@ -166,17 +166,6 @@ tbody tr:hover td{background:var(--alt)}
 .kp .mark.on{border-color:var(--primary-border);background:var(--primary-bg);color:var(--primary-deep)}
 .kp .ks{display:block;font-size:11px;color:var(--ink-3);font-family:var(--mono)}
 .kp .ks .e{color:var(--err)}.kp .ks .o{color:var(--ok)}.kp .ks .p{color:var(--primary-deep)}
-.ptab{border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;margin-bottom:14px}
-.prow{display:flex;align-items:center;gap:12px;padding:8px 12px;border-top:1px solid var(--line);font-size:12.5px}
-.prow:first-child{border-top:0}
-.prow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.prow .tk{width:96px;flex:none;color:var(--ink-3)}
-.prow .c{width:132px;flex:none;font-family:var(--mono);color:var(--ink-3)}
-.prow .c.ok{color:var(--ok)}
-.prow .b{width:110px;flex:none;text-align:right}
-.prow .b .e{color:var(--err)}
-.prow.hd{background:var(--alt);font-size:10.5px;letter-spacing:.04em;color:var(--ink-3)}
-.prow.hd .c,.prow.hd .n,.prow.hd .tk{font-family:inherit;color:var(--ink-3)}
 .rrow{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:8px}
 .rrow:last-child{margin-bottom:0}
 .rrow .n{flex:1;min-width:0;font-size:13px}
@@ -885,27 +874,12 @@ function vsumBody(){
       ${prog(F.mc,'Manual Check Files')}
     </div>
     <button class="btn btn-sm" data-act="expand">${S.expand?'Collapse detail':'View detail'}</button>
-    ${S.expand?`<div style="margin-top:14px">${progressTable()}${ruleDetail(fl,pd,ul)}</div>`:''}`;
+    ${S.expand?`<div style="margin-top:14px">${ruleDetail(fl,pd,ul)}</div>`:''}`;
 }
 
-/* The expanded view is those same two numbers once per document, so the CRA taking
-   the case over can see which documents are still owed to them instead of reading
-   the totals and guessing. Unfinished documents sort first. */
-function progressTable(){
-  const m=new Map();
-  RULES.forEach(r=>{if(!m.has(r.file))m.set(r.file,[]); m.get(r.file).push(r);});
-  const rows=[...m].sort((a,b)=>(fileDone(a[1])?1:0)-(fileDone(b[1])?1:0))
-    .map(([fn,rs])=>{
-      const done=rs.filter(r=>r.cra).length, bad=rs.filter(isBad).length;
-      return `<div class="prow"><span class="n">${esc(fn)}</span>
-        <span class="tk">${rs[0].mc?'Manual Check':'OCR'}</span>
-        <span class="c ${fileDone(rs)?'ok':''}">${done} / ${rs.length} concluded</span>
-        <span class="b">${bad?`<b class="e">${bad} not passed</b>`:'&mdash;'}</span></div>`;
-    }).join('');
-  return `<div class="ptab"><div class="prow hd"><span class="n">DOCUMENT</span>
-      <span class="tk">TRACK</span><span class="c">RULES CONCLUDED</span><span class="b">OUTCOME</span></div>
-    ${rows}</div>`;
-}
+/* The boxes carry the progress; the expanded view carries only what is still owed -
+   the documents with a failing or unread rule, each with its defect entry. Listing
+   every document again underneath the same counts was saying it twice. */
 
 
 /* One rule, one state. The defect is made on the document above, so the row does
