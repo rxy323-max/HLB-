@@ -123,15 +123,20 @@ tbody tr:hover td{background:var(--alt)}
 .vs-top .r{margin-left:auto;display:flex;gap:8px;align-items:center;flex:none}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
 @media(max-width:1250px){.kpis{grid-template-columns:repeat(2,1fr)}}
-.kp{border:1px solid var(--line);border-radius:var(--r-md);padding:11px 13px;background:var(--alt)}
-.kp .v{font-family:var(--mono);font-size:21px;font-weight:600;line-height:1.1;color:var(--ink)}
+.kp{border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px 11px;background:var(--alt)}
+.kp .kl{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kp .v{font-family:var(--mono);font-size:21px;font-weight:600;line-height:1.1;color:var(--ink);margin-top:7px}
 .kp .v.ok{color:var(--ok)}.kp .v.err{color:var(--err)}
+.kp .vu{font-size:11.5px;color:var(--ink-3);margin-top:3px}
+/* the file count and the rule count are different units - the rule keeps them apart */
+.kp .kd{border-top:1px dashed var(--line);margin:10px 0 8px}
+.kp .kf{font-size:11px;color:var(--err);font-family:var(--mono);margin-top:3px}
 .kp .k{font-size:11.5px;color:var(--ink-3);margin-top:4px}
 .kp .mark{display:inline-block;padding:0 7px;border-radius:9px;border:1px solid var(--line);color:var(--ink-3);font-size:10px}
 .kp .mark.on{border-color:var(--primary-border);background:var(--primary-bg);color:var(--primary-deep)}
-.kp .ks{display:block;font-size:10.5px;color:var(--ink-3);font-family:var(--mono);margin-top:2px}
+.kp .ks{display:block;font-size:11px;color:var(--ink-3);font-family:var(--mono)}
 .kp .ks .e{color:var(--err)}.kp .ks .o{color:var(--ok)}.kp .ks .p{color:var(--primary-deep)}
-.vs-top .upd{color:var(--primary-deep)}
 .ptab{border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;margin-bottom:14px}
 .prow{display:flex;align-items:center;gap:12px;padding:8px 12px;border-top:1px solid var(--line);font-size:12.5px}
 .prow:first-child{border-top:0}
@@ -539,7 +544,7 @@ let RULES=[],FIELDS=[],CHECK=[],DEFECTS=[];
 const S={scn:'manual',stpSwitch:1,noGtee:0,open:{vsum:1,def:1,chk:0},expand:0,dlg:null,
   sync:{sel:{}},archAt:'14:02',pullAt:'',dseq:0,busy:0,route:null,phase:'',blocks:[],
   // what moved since the snapshot before this one - the other half of "last refreshed"
-  upd:{since:'11:05',rules:3,files:1},inbox:{rules:0,files:0,ids:[]},
+  inbox:{rules:0,files:0,ids:[]},
   addDef:{cat:'',types:[],rect:0,ver:0,sr:'',cr:''},
   // round 2 = Sales has replaced the documents the defects named and the Case has
   // been revalidated end to end. replaced lists what came back; showAll unfolds
@@ -575,7 +580,7 @@ function reset(scn){
   FIELDS=F0.map(f=>Object.assign({},f));
   CHECK=CK0.map(c=>Object.assign({},c,{on:0}));
   DEFECTS=[];S.sync={sel:{}};S.route=null;S.busy=0;S.pullAt='';S.dseq=0;S.expand=0;
-  S.upd={since:'11:05',rules:3,files:1};S.inbox={rules:0,files:0,ids:[]};
+  S.inbox={rules:0,files:0,ids:[]};
   S.round=1;S.replaced=[];S.showAll=0;S.unread={waiting:1,stuck:2};
   S.noGtee = scn==='stp'?1:0;
   /* One defect CRA raised by hand, carried from the start: no rule, no document.
@@ -624,7 +629,6 @@ function applyRound2(files){
      hand those documents back rather than carry a stale mark over the rerun. */
   const reopened=RULES.filter(r=>r.chg&&r.cra); reopened.forEach(r=>{r.cra=0;});
   S.round=2; S.pullAt=new Date().toTimeString().slice(0,5);
-  S.upd={since:S.archAt,rules:0,files:S.replaced.length,reopened:reopened.length};
 }
 // A rule earns a place in the focused view if this round moved it, or if it reads a
 // document that was replaced. Everything else keeps its previous conclusion.
@@ -688,12 +692,11 @@ const canNext=()=>craDone();
 
 function pullRules(){
   const n=rPend().length; rPend().forEach(r=>{r.pass=1;r.st='';});
-  /* A refresh reports what moved, not just when it ran. Conclusions and re-uploads
-     arrive from the File Center between two refreshes; the inbox holds them until a
-     refresh drains it, which is what makes the line under the timestamp true. */
+  /* Conclusions made in the File Center arrive between two refreshes; the inbox holds
+     them until a refresh drains it. The summary is a snapshot, so nothing lands on
+     the boxes until CRA asks for a new one. */
   const inb=S.inbox||{rules:0,files:0,ids:[]};
   (inb.ids||[]).forEach(id=>{const r=RULES.find(x=>x.id===id); if(r)r.cra=1;});
-  S.upd={since:S.pullAt||S.archAt,rules:inb.rules,files:inb.files};
   S.inbox={rules:0,files:0,ids:[]};
   S.pullAt=new Date().toTimeString().slice(0,5);
   if(n) return `${n} rule(s) re-extracted, conclusion updated`;
@@ -825,27 +828,32 @@ function mod(k,icon,title,body,right){
 
 function vsumBody(){
   const fl=rFail(),pd=rPend(),ok=rulesOK(),ul=unlinked().length;
-  const kpi=(v,k,cls,sub)=>`<div class="kp"><div class="v ${cls||''}">${v}</div>
-    <div class="k">${k}${sub?`<span class="ks">${sub}</span>`:''}</div></div>`;
+  /* Each box is built the same way: which files it counts, how far they have got,
+     then a rule under it and the same progress in rules. The rule is what keeps the
+     two units apart - a file count and a rule count sitting in one paragraph is what
+     made the box hard to read. */
+  const kpi=(k,v,unit,cls,sub,foot)=>`<div class="kp"><div class="kl">${k}</div>
+    <div class="v ${cls||''}">${v}</div><div class="vu">${unit}</div>
+    <div class="kd"></div><div class="ks">${sub}</div>
+    ${foot?`<div class="kf">${foot}</div>`:''}</div>`;
   const F=fileStats();
-  // The big number on each box is file progress; the small line under it is the same
-  // progress counted in rules. Failures stay on the box but move to the back of the
-  // line - the first question on a handover is how much is left, not what went wrong.
-  const prog=(t,lb)=>kpi(`${t.filesDone} / ${t.files}`,lb,t.filesDone>=t.files?'ok':'',
-    `${t.rulesDone} / ${t.rules} rules concluded${t.bad?` &middot; <b class="e">${t.bad}</b> not passed`:''}`);
-  const miss=ckMand().length-ckMandOn();
+  // The big number is file progress; the line under the rule is the same progress in
+  // rules. Failures stay on the box but come second - the first question on a
+  // handover is how much is left, not what went wrong.
+  const prog=(t,lb)=>kpi(lb,`${t.filesDone} / ${t.files}`,'concluded',t.filesDone>=t.files?'ok':'',
+    `${t.rulesDone} / ${t.rules} rules`, t.bad?`${t.bad} not passed`:'');
   return `<div class="vs-top">
-      <span><div class="sd">Rule opinions from File Center \u00b7 Last refreshed <b>${S.pullAt||S.archAt}</b><span class="upd">${updNote()}</span></div></span>
+      <span><div class="sd">Rule opinions from File Center \u00b7 Last refreshed <b>${S.pullAt||S.archAt}</b></div></span>
       <span class="r">
         <button class="btn btn-sm" data-act="refresh" ${S.busy?'disabled':''}>${S.busy?'Refreshing…':I('refresh')+' Refresh Rules'}</button>
         <button class="btn btn-sm btn-pri" data-link="fc">Open File Center</button></span>
     </div>
     <div class="kpis">
-      ${kpi(`${ckMandOn()} / ${ckMand().length}`,'Mandatory Files Checked',miss?'':'ok',
-        `${miss?`<b class="e">${miss}</b> type(s) to check`:'all types checked'} &middot; ${UPLOADED} files uploaded`)}
-      ${prog(F.all,'Files Concluded')}
-      ${prog(F.ocr,'OCR Files Concluded')}
-      ${prog(F.mc,'Manual Check Files Concluded')}
+      ${kpi('Mandatory Files',`${ckMandOn()} / ${ckMand().length}`,'checked',
+        ckMandOn()>=ckMand().length?'ok':'',`${UPLOADED} files uploaded`)}
+      ${prog(F.all,'All Files')}
+      ${prog(F.ocr,'OCR Files')}
+      ${prog(F.mc,'Manual Check Files')}
     </div>
     <button class="btn btn-sm" data-act="expand">${S.expand?'Collapse detail':'View detail'}</button>
     ${S.expand?`<div style="margin-top:14px">${progressTable()}${ruleDetail(fl,pd,ul)}</div>`:''}`;
@@ -870,15 +878,6 @@ function progressTable(){
     ${rows}</div>`;
 }
 
-/* "Last refreshed 14:32" says when the snapshot was taken, not what moved in it.
-   On a handover the second question is the one worth answering. */
-function updNote(){
-  const u=S.upd; if(!u) return '';
-  const p=[]; if(u.rules) p.push(`${u.rules} rule(s) concluded`);
-  if(u.files) p.push(`${u.files} file(s) re-uploaded`);
-  if(u.reopened) p.push(`${u.reopened} conclusion(s) reopened`);
-  return p.length?` &middot; ${p.join(', ')} since ${u.since}`:` &middot; no change since ${u.since}`;
-}
 
 /* One rule, one state. The defect is made on the document above, so the row does
    not carry a second action or a second way of saying the same thing. */
