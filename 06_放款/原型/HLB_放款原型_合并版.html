@@ -151,7 +151,8 @@ tbody tr:hover td{background:var(--alt)}
 .vs-top .sd{font-size:12.5px;color:var(--ink-3);margin-top:2px}
 .vs-top .r{margin-left:auto;display:flex;gap:8px;align-items:center;flex:none}
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
-@media(max-width:1250px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpis.kpis-3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:1250px){.kpis,.kpis.kpis-3{grid-template-columns:repeat(2,1fr)}}
 .kp{border:1px solid var(--line);border-radius:var(--r-md);padding:12px 14px 11px;background:var(--alt)}
 .kp .kl{font-size:10.5px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -592,8 +593,29 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const CONCLUDED=['S52','F22','S51','EB-STMP-1','F23','X-NRIC-1','N01','A153',
   'I67','F21','V14','V11','V12','V13','G31','G32','B41','P71','I34'];
 
+/* A main file can carry several file types, and the rules hang on the file type,
+   not on the upload. So the sub-file - one file type inside one file - is the unit
+   progress is counted in, and a file is only done once every sub-file in it is.
+   Two files here carry two file types each, which is what makes the difference
+   visible: 2nd Schedule Part I also holds the stamp duty certificate, and the HP
+   Agreement also holds the Memorandum of Acceptance. */
+const FT={
+  S52:'2nd Schedule Part I',F22:'2nd Schedule Part I',S51:'2nd Schedule Part I',
+  F23:'2nd Schedule Part I','EB-STMP-1':'Stamp Duty Certificate',
+  A155:'HP Agreement',A156:'Memorandum of Acceptance',
+  I33:'Insurance Cover Note',I34:'Insurance Cover Note',
+  'EB-SIG-1':'HP Agreement (E-Acceptance)',N02:'MyKad',V15:'Road Tax Disc',
+  'X-NRIC-1':'MyKad',N01:'MyKad',A153:'Guarantee Agreement',
+  I67:'Vehicle Invoice',F21:'Vehicle Invoice',V14:'Vehicle Invoice',
+  V11:'VOC',V12:'VOC',V13:'Road Tax Disc',G31:'MyKad',G32:'MyKad',
+  B41:'Biometric Result',P71:'Puspakom B7',D61:'Seller IC',D62:'Seller Invoice',
+  'M-11':'Letter of Setoff','M-12':'Letter of Setoff',
+  'M-21':'Partnership Mandate','M-31':'Company Resolution','M-32':'Company Resolution'
+};
+
 function reset(scn){
   RULES=R0.map(r=>Object.assign({},r,{st:r.mcSt==='pend'?'eye':'',
+    ft:FT[r.id]||r.file,
     cra:r.mc?(r.mcSt!=='pend'?1:0):(CONCLUDED.includes(r.id)?1:0)}));
   FIELDS=F0.map(f=>Object.assign({},f));
   CHECK=CK0.map(c=>Object.assign({},c,{on:0}));
@@ -665,19 +687,40 @@ const rSettled=()=>rTotal()-rPend().length-rEye().length;
    next action are file counts, with the rule detail underneath them. */
 const filesOf=rs=>[...new Set(rs.map(r=>r.file))].length;
 const isBad=r=>!r.pass&&r.st!=='pending'&&r.st!=='eye';
-/* Progress and outcome are two different questions. Progress answers "how much is
-   still mine to do", outcome answers "what did it turn out to owe" - so a file with
-   a failing rule still counts as concluded once CRA has marked every rule on it.
-   Keeping them apart is the only way 11/19 does not get read as "11 are clean". */
-const fileDone=rs=>rs.length>0&&rs.every(r=>r.cra);
-function track(rs){
+/* The sub-file is the unit. Each one is in exactly one of four states, and the file
+   above it is only finished when every sub-file in it has landed on pass or
+   replaced - a failing sub-file is answered by appending a new file, not by being
+   marked done, so it stays outstanding until that file arrives. */
+function subState(rs){
+  const fn=rs[0].file;
+  if(rs.some(isBad)) return 'fail';
+  if(rs.some(r=>!r.cra)) return 'pending';
+  return S.replaced.includes(fn)?'replaced':'pass';
+}
+const subDone=st=>st==='pass'||st==='replaced';
+// group a rule set into sub-files: one entry per (file, file type) pair
+function subsOf(rs){
   const m=new Map();
-  rs.forEach(r=>{if(!m.has(r.file))m.set(r.file,[]); m.get(r.file).push(r);});
-  return {files:m.size, filesDone:[...m.values()].filter(fileDone).length,
-    rules:rs.length, rulesDone:rs.filter(r=>r.cra).length, bad:rs.filter(isBad).length};
+  rs.forEach(r=>{const k=r.file+'␟'+r.ft; if(!m.has(k))m.set(k,[]); m.get(k).push(r);});
+  return [...m.values()];
+}
+function track(rs){
+  const byFile=new Map();
+  rs.forEach(r=>{if(!byFile.has(r.file))byFile.set(r.file,[]); byFile.get(r.file).push(r);});
+  const subs=subsOf(rs).map(subState);
+  return {files:byFile.size,
+    filesDone:[...byFile.values()].filter(g=>subsOf(g).every(s=>subDone(subState(s)))).length,
+    subs:subs.length, subsDone:subs.filter(subDone).length,
+    bad:subs.filter(s=>s==='fail').length};
 }
 function fileStats(){
-  return {all:track(RULES), ocr:track(RULES.filter(r=>!r.mc)), mc:track(RULES.filter(r=>r.mc))};
+  const all=track(RULES), ocr=track(RULES.filter(r=>!r.mc));
+  /* The case holds more files than the rule set touches. A file with no expert rule
+     has nothing outstanding on it, so it counts as settled in the all-files box. */
+  const noRule=Math.max(0,UPLOADED-all.files);
+  return {all,ocr,
+    case:{files:UPLOADED,filesDone:all.filesDone+noRule,
+          subs:all.subs+noRule,subsDone:all.subsDone+noRule,bad:all.bad}};
 }
 const rulesOK=()=>rFail().length===0&&rPend().length===0;
 /* The defect is anchored to the document, not to the rule. One document with five
@@ -856,22 +899,20 @@ function vsumBody(){
     ${foot?`<div class="kf">${foot}</div>`:''}</div>`;
   const F=fileStats();
   // The big number is file progress; the line under the rule is the same progress in
-  // rules. Failures stay on the box but come second - the first question on a
-  // handover is how much is left, not what went wrong.
+  // file types, because a file type is what a rule actually hangs on. Failures come
+  // second - the first question on a handover is how much is left.
   const prog=(t,lb)=>kpi(lb,`${t.filesDone} / ${t.files}`,'concluded',t.filesDone>=t.files?'ok':'',
-    `${t.rulesDone} / ${t.rules} rules`, t.bad?`${t.bad} not passed`:'');
+    `${t.subsDone} / ${t.subs} file types`, t.bad?`${t.bad} not passed`:'');
   return `<div class="vs-top">
       <span><div class="sd">Rule opinions from File Center \u00b7 Last refreshed <b>${S.pullAt||S.archAt}</b></div></span>
       <span class="r">
         <button class="btn btn-sm" data-act="refresh" ${S.busy?'disabled':''}>${S.busy?'Refreshing…':I('refresh')+' Refresh Rules'}</button>
         <button class="btn btn-sm btn-pri" data-link="fc">Open File Center</button></span>
     </div>
-    <div class="kpis">
-      ${kpi('Mandatory Files',`${ckMandOn()} / ${ckMand().length}`,'checked',
-        ckMandOn()>=ckMand().length?'ok':'',`${UPLOADED} files uploaded`)}
-      ${prog(F.all,'All Files')}
-      ${prog(F.ocr,'OCR Files')}
-      ${prog(F.mc,'Manual Check Files')}
+    <div class="kpis kpis-3">
+      ${prog(F.case,'All Files')}
+      ${prog(F.all,'Files Under Expert Rules')}
+      ${prog(F.ocr,'OCR Files Under Expert Rules')}
     </div>
     <button class="btn btn-sm" data-act="expand">${S.expand?'Collapse detail':'View detail'}</button>
     ${S.expand?`<div style="margin-top:14px">${ruleDetail(fl,pd,ul)}</div>`:''}`;
@@ -917,11 +958,14 @@ function docCard(fn,rs,lb){
   const moved=rs.filter(r=>r.chg==='cross').length;
   // Once the defect exists, what is left to read is what is still failing.
   const shown=d?rs.filter(bad):rs;
+  /* The summary reports the rule results; it does not drive the defect ledger. So
+     the action here opens the document to be dealt with, and whether that ends in a
+     defect is settled in front of the file, not on this card. */
   const act=out
     ? (d?`<span class="dc-note">Defect logged</span>
-          <button class="btn btn-sm" data-mkdef="${esc(fn)}">Sync Defect</button>
+          <button class="btn btn-sm" data-vdoc="${esc(fn)}">Verify Document</button>
           <button class="btn btn-sm" data-go="def">View</button>`
-       :`<button class="btn btn-sm btn-pri" data-mkdef="${esc(fn)}">Sync Defect</button>`)
+       :`<button class="btn btn-sm btn-pri" data-vdoc="${esc(fn)}">Verify Document</button>`)
     : (d?`<span class="dc-note">Defect logged</span>`
        :(eye?`<span class="tag tag-blue">Awaiting manual check</span>`
          :`<span class="tag tag-ok">Nothing outstanding</span>`));
@@ -942,8 +986,7 @@ function ruleDetail(fl,pd,ul){
   if(S.round===1)
     return (open.length?byDoc(open).map(([fn,rs])=>docCard(fn,rs)).join('')
                        :`<div class="muted">All ${rTotal()} rules passed.</div>`)
-      +(ul>1?`<div class="batchbar"><span>${ul} rule(s) failed across ${unlinkedFiles().length} document(s) with no defect record</span>
-        <button class="btn btn-sm" data-act="defall">Create All (${unlinkedFiles().length} document(s))</button></div>`:'');
+      ;
 
   const foc=RULES.filter(inFocus), rest=RULES.filter(r=>!inFocus(r));
   /* Still one card per document in round 2 - a document cannot appear twice just
@@ -959,8 +1002,6 @@ function ruleDetail(fl,pd,ul){
     ${docs.map(([fn,g])=>docCard(fn,g,g.some(r=>r.chg)
       ?'Moved this round'
       :'On a replaced document')).join('')}
-    ${ul?`<div class="batchbar"><span>${ul} rule(s) failed without a defect record</span>
-      <button class="btn btn-sm" data-act="defall">Sync (${unlinkedFiles().length} document(s))</button></div>`:''}
     <div class="batchbar"><span>${rest.length} rule(s) unchanged this round</span>
       <button class="btn btn-sm" data-act="showall">${S.showAll?'Hide':'Show'}</button></div>
     ${S.showAll?byDoc(rest).map(([fn,g])=>docCard(fn,g)).join(''):''}`;
@@ -1403,10 +1444,13 @@ document.addEventListener('click',e=>{
     const n=mkDefect(fn,'System')||updDefect(fn);
     render();toast(n?`Defect #${n} ${defForFile(fn)&&(defForFile(fn).hist||[]).length?'updated':'created'} for ${fn}`
                     :'Already aligned with the latest rules');return;}
-  if(t.dataset.act==='defall'){
-    const m=unlinkedFiles().map(fn=>mkDefect(fn,'System')).filter(Boolean);
-    const u=failFiles().map(fn=>updDefect(fn)).filter(Boolean);
-    render();toast(`${m.length} created, ${u.length} updated · one per document`);return;}
+  /* Verify the document, not the defect: this opens the file in the File Center so
+     the rules on it can be concluded there. Whether a defect comes out of that is
+     decided in front of the file. */
+  if(t.dataset.vdoc){const fn=t.dataset.vdoc;
+    if(window.parent!==window) parent.postMessage({fcOpen:{view:isSales()?'sales':'cra',file:fn}},'*');
+    else toast(`Opening ${fn} in the File Center`);
+    return;}
   if(t.dataset.act==='showall'){S.showAll=!S.showAll;render();return;}
   if(t.dataset.act==='syncdef'){const r=syncSystemDefects();render();
     toast(r.changed?`${r.added} created, ${r.updated} updated, ${r.removed} removed · User-source defects untouched`
@@ -1590,7 +1634,7 @@ initChrome(); reset('manual'); render();
     var why = bar.querySelector('.why');
     if (why) bar.insertBefore(nav, why); else bar.appendChild(nav);
   }
-  if (why0()) why0().textContent = 'Prototype build ' + '2026-09-18';
+  if (why0()) why0().textContent = 'Prototype build ' + '2026-11-10';
   function why0(){ return bar && bar.querySelector('.why'); }
 
   function go(to){ parent.postMessage({ nav: to }, '*'); }
@@ -2040,6 +2084,11 @@ button:disabled{cursor:not-allowed}
 @keyframes defsettle{from{color:var(--primary-active)}}
 .res.keep.just,.mc-done.just{animation:defsettle 1.6s ease-out}
 @media(prefers-reduced-motion:reduce){.res.keep.just,.mc-done.just{animation:none}}
+.ft-st{margin-left:8px;font-size:10px;padding:0 6px;border-radius:9px;border:1px solid var(--line);
+  color:#8c8c8c;text-transform:uppercase;letter-spacing:.03em}
+.ft-st.pass{color:#389e0d;border-color:#b7eb8f;background:#f6ffed}
+.ft-st.fail{color:#cf1322;border-color:#ffa39e;background:#fff1f0}
+.ft-st.replaced{color:#1677ff;border-color:#91caff;background:#e6f4ff}
 .passall{display:flex;align-items:center;gap:10px;justify-content:space-between;
   padding:9px 11px;margin-bottom:10px;background:var(--fill-q);
   border:1px solid var(--border-2);border-radius:var(--r);font-size:12px;color:var(--text-2)}
@@ -2368,10 +2417,22 @@ dis:[
    fields:[{n:'roadtax_start',v:'13-07-2025',c:97},{n:'roadtax_end',v:'12-07-2026',c:96}]})
 ]};
 
-/* A.11 Manual Check - case-level manual rule set.
-   The left panel always shows this whole set, regardless of which file is previewed.
-   Count is derived: case total minus rules handled by OCR. routed=1 marks a rule that
-   OCR would normally handle, routed to manual because the file came in via the Manual Upload entry. */
+/* A.11 Manual Check - the case's manual rule set.
+   A rule hangs on a file type, not on the upload: one main file can hold several
+   file types, so the panel shows the file types inside the file being read, and
+   nothing from the rest of the case. ft names the file type a rule belongs to;
+   routed=1 marks a rule OCR would normally handle, routed here because the file
+   came in through the Manual Upload entry. */
+const MCFT={
+  'M-11':'Letter of Setoff','M-12':'Letter of Setoff',
+  'M-21':'Partnership Mandate','M-31':'Company Resolution','M-32':'Company Resolution',
+  V13:'Road Tax Disc',
+  S52:'2nd Schedule Part I',S51:'2nd Schedule Part I',F22:'2nd Schedule Part I',
+  'EB-STMP-1':'Stamp Duty Certificate',
+  A155:'HP Agreement',A157:'HP Agreement',A156:'Memorandum of Acceptance',
+  B41:'Biometric Result',
+  I67:'Vehicle Invoice',F21:'Vehicle Invoice',V14:'Vehicle Invoice'
+};
 const MC={
   rules:[
     {id:'M-11',nm:'LOSO amount matches the CED approval',d:'Against the CED conditional approval: FD pledge RM 100,000 \u00b7 3 years',file:'Letter of Setoff.docx',pg:3},
@@ -2658,6 +2719,17 @@ const viaDefect=f=>!!(f&&f.ver>1&&defForFile(f.id));
 // Round 2 shows only the rules of the file type the defect names.
 const mcRules=f=>viaDefect(f)?MC.rules.filter(r=>r.file===f.nm):MC.rules;
 const MCF=f=>[...new Set(mcRules(f).map(r=>r.file))];
+// the file types inside one file, in the order their rules appear
+const ftOf=r=>MCFT[r.id]||r.file;
+const fileRules=f=>MC.rules.filter(r=>r.file===f.nm);
+const ftsOf=f=>[...new Set(fileRules(f).map(ftOf))];
+const ftRules=(f,ft)=>fileRules(f).filter(r=>ftOf(r)===ft);
+/* A file type is settled when every rule in it is concluded and none failed; a
+   failing one is answered by appending a new file, so it stays outstanding. */
+const ftState=(f,ft)=>{const rs=ftRules(f,ft);
+  if(rs.some(r=>MC.res[r.id]==='fail')) return 'fail';
+  if(rs.some(r=>!MC.res[r.id])) return 'pending';
+  return 'pass';};
 
 /* Three different silences, one appearance until now: a file that never goes to
    OCR, a file the engine has not finished, and a file the engine gave up on. */
@@ -2883,11 +2955,17 @@ function statusCell(f){
 /* The way to answer a defect sits on the document it names, in the list where
    that document lives - not on a separate to-do page that would be a second
    defect ledger by another name. */
+/* The engine reads one file and compares it, so answering an OCR defect replaces
+   that file. Manual Check is read by eye across whatever came in, so answering one
+   adds a file to what is already there. Same button, two words, because the two
+   leave the case in different states. */
+const appends=f=>f.ch==='manual';
+const replWord=f=>appends(f)?'Append':'Replace';
 function replBtn(f){
   if(P().up!=='scoped') return '';
   const d=DEFECTS.find(x=>x.fid===f.id&&x.st==='open');
   return d?`<button class="ant-btn ant-btn-primary ant-btn-sm" data-repl="${esc(d.no)}"
-    title="Defect #${esc(d.no)}">Replace</button>`:'';
+    title="Defect #${esc(d.no)}">${replWord(f)}</button>`:'';
 }
 
 function renderTable(){
@@ -2991,7 +3069,8 @@ function renderFooter(){
        which is where the case is handed over. */
     const act = S.focus
       ? `<button class="ant-btn ant-btn-primary" data-repl="${esc(S.focus)}">${
-          focusFile()?'Replace The Named Document':'Upload The Missing Document'}</button>`
+          focusFile()?(appends(focusFile())?'Append To The Named Document':'Replace The Named Document')
+                     :'Upload The Missing Document'}</button>`
       : `<button class="ant-btn ant-btn-primary submit-btn" id="btnSubmit" ${can?'':'disabled'}>Submit for Verification (${S.stage==='app'?'Application':'Disbursement'})</button>`;
     $('footer').innerHTML=`<span class="foot-note">${S.focus
         ? `Answering defect #${esc(S.focus)} \u00b7 the rest of the case is read-only`
@@ -3076,26 +3155,29 @@ function panel(f,p){
      Narrower is not less safe here: the Case-wide rerun still happens, it is just
      read on the Workbench side rather than by Sales. */
   if(f.cls&&f.ch==='manual'){
-    const scoped=viaDefect(f), o=mcRules(f).filter(r=>!MC.res[r.id]).length;
-    h+=scoped
-      ? `<div class="pnote info"><b>Scoped to ${esc(f.ty)}</b></div>
-         <p class="panel-sect ${o?'err':''}">EXPERT RULES \u00b7 ${esc(f.ty)} \u00b7 ${o?o+' pending':'all reviewed'}</p>`
-      : `<div class="passall"><span>Reviewed every rule on this page?</span>
-           <button class="ant-btn ant-btn-sm" data-passall="1" ${p.rule?'':'disabled'}>Pass All (${o})</button></div>
-         <p class="panel-sect ${o?'err':''}">EXPERT RULES \u00b7 ${o?o+' pending':'all reviewed'}</p>`;
-    MCF(f).forEach(fn=>{
-      const cur=fn===f.nm;
+    /* Scoped to this file, always. A main file can hold several file types and the
+       rules hang on the file type, so the panel lists the file types inside this
+       file - never the rest of the case, which CRA cannot see from here anyway. */
+    const scoped=viaDefect(f);
+    const fts=scoped?ftsOf(f).filter(x=>x===f.ty||ftRules(f,x).some(r=>!MC.res[r.id])):ftsOf(f);
+    const o=fileRules(f).filter(r=>!MC.res[r.id]).length;
+    h+=scoped?`<div class="pnote info"><b>Scoped to ${esc(f.ty)}</b></div>`:'';
+    h+=`<p class="panel-sect ${o?'err':''}">EXPERT RULES \u00b7 ${fts.length} file type(s) \u00b7 ${
+        o?o+' pending':'all reviewed'}</p>`;
+    fts.forEach(ft=>{
+      const st=ftState(f,ft), cur=ft===f.ty;
       /* The defect hangs on the document, so the way to raise it belongs on the
          document, not only on a rule inside it. A file with three failing eye checks
          is still one defect, and CRA can raise it here before working through them. */
-      const gf=live().find(x=>x.nm===fn), gd=gf&&defForFile(gf.id);
-      h+=`<div class="mc-grp ${cur?'cur':''}">${fn}<span class="mc-sp"></span>
-        ${gf&&gd?`<span class="mc-done${JUSTDEF===gf.id?' just':''}">${
+      const gd=defForFile(f.id);
+      h+=`<div class="mc-grp ${cur?'cur':''}">${esc(ft)}
+        <span class="ft-st ${st}">${st}</span><span class="mc-sp"></span>
+        ${gd?`<span class="mc-done${JUSTDEF===f.id?' just':''}">${
           gd.st==='closed'?'Defect closed':'Defect logged'}</span>`:''}
-        ${gf&&p.rule&&(!gd||gd.st!=='closed')
+        ${p.rule&&(!gd||gd.st!=='closed')
           ?`<button class="ant-btn ant-btn-sm ${gd?'':'ant-btn-primary'} mc-def"
-              data-mkdef="${esc(gf.id)}">Sync Defect</button>`:''}</div>`;
-      mcRules(f).filter(r=>r.file===fn).forEach(r=>{
+              data-mkdef="${esc(f.id)}">Sync Defect</button>`:''}</div>`;
+      ftRules(f,ft).forEach(r=>{
         const res=MC.res[r.id], d=defForFile(f.id);
         h+=`<div class="alert-item ${res==='fail'?'machine':(res?'resolved':'eyeball')}">
           <div class="ah"><span class="rid">${r.id}</span><span class="rn">${r.nm}</span>
@@ -3480,11 +3562,13 @@ function uploadNew(no){
 }
 function drawReplace(){
   const d=DEFECTS.find(x=>x.no===S.repl), f=d&&defFile(d); if(!f) return;
-  sm('Replace Document',
+  sm(appends(f)?'Append Document':'Replace Document',
     `<div class="pnote info">Defect <b>#${esc(d.no)}</b> \u00b7 ${esc(defTypes(d))}<br>${esc(d.cr)}</div>
      <div class="lockrow"><span class="lk">File Type</span>
        <select class="ant-select" disabled><option>${esc(f.ty)}</option></select>
-       <span class="lkn">Fixed by the defect</span></div>
+       <span class="lkn">Fixed by the defect \u00b7 no other type can be uploaded here</span></div>
+     ${appends(f)?`<div class="pnote info">Manual Check appends: <b>${esc(f.nm)}</b> stays in the
+       file list and your upload is added alongside it.</div>`:''}
      ${f.pf?`<div class="pnote warn"><b>${esc(f.nm)}</b> is one of the file types OCR split out of
        <b>${esc(f.pf)}</b>. This upload answers this one only.</div>`:''}
      <div class="vh"><div class="vh-h">Version chain</div>
@@ -3741,10 +3825,6 @@ document.addEventListener('click',e=>{
     DD.pick=1; drawDefDlg();return;}
   if(t.dataset.dver){keepDef();DD.ver=DD.ver?0:1;drawDefDlg();return;}
   if(t.dataset.dodef){saveDef();return;}
-  if(t.dataset.passall){
-    const f=byId(S.dt),n=mcRules(f).filter(r=>!MC.res[r.id]).length;
-    mcRules(f).forEach(r=>{if(!MC.res[r.id])MC.res[r.id]='pass';});
-    renderDt();render();msg(`${n} rule(s) passed in one action`);return;}
   if(t.dataset.stage){S.stage=t.dataset.stage;S.tab='fl';S.subj='primary';S.sel.clear();S.fType=S.fStatus='';render();return;}
   if(t.dataset.tab){S.tab=t.dataset.tab;S.sel.clear();S.fType=S.fStatus='';if(S.subj==='deleted')S.subj='primary';render();return;}
   if(t.dataset.subj){S.subj=t.dataset.subj;S.sel.clear();
@@ -3850,10 +3930,18 @@ document.addEventListener('click',e=>{
     renderDt(); render(); msg(`${opn.length} rule(s) reviewed`); return;}
   if(t.dataset.fold){S.erFold=S.erFold?0:1; renderDt(); return;}
   if(t.dataset.dowhy){saveWhy();return;}
+  /* Manual Check: marking a rule Fail is itself the finding, so the defect is raised
+     on the spot rather than waiting for a separate act. The rule is only the
+     evidence - CRA can still edit the defect afterwards, and the two are allowed to
+     disagree, with the defect taken as the record. */
   if(t.dataset.mc){
     const r=MC.rules.find(x=>x.id===t.dataset.r), k=t.dataset.mc;
     if(MC.res[r.id]===k) delete MC.res[r.id]; else MC.res[r.id]=k;
     if(MC.res[r.id]!=='fail') r.def=null;
+    const f=byId(S.dt);
+    if(MC.res[r.id]==='fail'&&f&&!defForFile(f.id)){
+      renderDt();render(); openDefDlg(f.id); return;
+    }
     renderDt();render();
     msg(MC.res[r.id]?`${r.id} marked as ${k==='pass'?'Pass':'Fail'}`:`${r.id} cleared`);
     return;
@@ -3916,7 +4004,7 @@ render();
     var why = bar.querySelector('.why');
     if (why) bar.insertBefore(nav, why); else bar.appendChild(nav);
   }
-  if (why0()) why0().textContent = 'Prototype build ' + '2026-09-18';
+  if (why0()) why0().textContent = 'Prototype build ' + '2026-11-10';
   function why0(){ return bar && bar.querySelector('.why'); }
 
   function go(to){ parent.postMessage({ nav: to }, '*'); }
