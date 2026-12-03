@@ -3,184 +3,202 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>E-Acceptance — SIT Page Redesign</title>
+<title>E-Acceptance — SIT Page Redesign v2</title>
 <!--
-  Redesign of the SIT E-Acceptance pages (RIB review / OTP / Completed),
-  plus a multi-signer case to show the signer-tab pattern scales.
-  Built only from components the SIT build already has: tabs, steps,
-  key/value rows, tags, buttons. No new widget types.
+  v2 — light style.
+  Flow covered: Select signing mode → Step 1 → Step 2 (RIB) → Step 3 (OTP) → Completed,
+  plus a multi-signer Manual case to show the signer-tab pattern.
+  Only components the SIT build already has: tabs, steps, key/value rows,
+  radio cards, buttons. Two font weights (400/500), three greys, one filled
+  button per screen.
 -->
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#f4f5f7;--card:#fff;--line:#e5e7eb;--line2:#eef0f2;
-  --t1:#1f2329;--t2:#4e5969;--t3:#86909c;
-  --pri:#1967d2;--pri-h:#1557b0;--pri-w:#e8f0fe;
-  --warn:#b45309;--warn-w:#fef7e0;--warn-b:#fde68a;
+  --bg:#f5f6f8;--line:#eceef1;--line2:#f3f4f6;
+  --t1:#2f3640;--t2:#5c6470;--t3:#959ca7;
+  --pri:#2f6fd6;--pri-h:#2559b0;--pri-w:#eef4fe;--pri-l:#bcd2f5;
+  --amb:#c27a12;--amb-dot:#e0a23a;--amb-w:#fff9ef;--amb-l:#f3e2c2;
+  --red:#d1453b;
 }
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  font-size:14px;color:var(--t1);background:var(--bg);display:flex;min-height:100vh}
+  font-size:14px;line-height:1.5;color:var(--t1);background:var(--bg);display:flex;min-height:100vh;
+  -webkit-font-smoothing:antialiased}
+b,strong{font-weight:500}
 button{font-family:inherit}
 
-/* ── app chrome (unchanged from SIT) ── */
+/* ── app chrome (as SIT) ── */
 .rail{width:64px;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:6px;flex-shrink:0}
 .rail .logo{margin-bottom:14px}
-.rail i{width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:#6b7280;border-radius:8px}
-.rail i svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6}
+.rail i{width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:#8a919c}
+.rail i svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5}
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .topbar{height:52px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 20px}
-.ttab{height:34px;padding:0 16px;border:1px solid var(--line);border-radius:6px;display:flex;align-items:center;font-size:14px;color:var(--t1);background:#fff}
+.ttab{height:32px;padding:0 14px;border:1px solid var(--line);border-radius:6px;display:flex;align-items:center;font-size:13px;color:var(--t2)}
 .ttab.on{background:var(--pri-w);border-color:var(--pri-w);color:var(--pri)}
-.tright{margin-left:auto;font-size:13px;color:var(--t1);font-weight:500;display:flex;gap:10px;align-items:center}
-.tright .d{color:#c9cdd4}
-.page{padding:18px 24px 96px;flex:1}
+.tright{margin-left:auto;font-size:13px;color:var(--t2);display:flex;gap:10px}
+.tright .d{color:#d5d9df}
+.page{padding:20px 24px 100px;flex:1}
+
+.card{background:#fff;border:1px solid var(--line);border-radius:10px}
 
 /* ── case card ── */
-.case{background:#fff;border:1px solid var(--line);border-radius:8px}
-.case-hd{padding:18px 24px 0}
-.case-no{font-size:18px;font-weight:600}
-.case-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 24px;padding:16px 24px 20px}
-.f label{display:block;font-size:12px;color:var(--t3);margin-bottom:4px}
-.f span{font-size:14px;font-weight:500}
+.case{padding:22px 28px 24px}
+.case-no{font-size:17px;font-weight:500}
+.case-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 28px;margin-top:18px}
+.f label{display:flex;align-items:center;font-size:12px;color:var(--t3);margin-bottom:4px}
+.f span{font-size:14px}
+.st-txt{display:inline-flex;align-items:center;gap:7px}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block;flex-shrink:0}
+.dot.amb{background:var(--amb-dot)}.dot.pri{background:var(--pri)}.dot.gray{background:#c7ccd3}
+.muted{color:var(--t3)}
 
-/* case-level acceptance strip — answers "where is the CASE" */
-.acc-strip{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;padding:12px 24px;border-top:1px solid var(--line2);background:#fafbfc;border-radius:0 0 8px 8px}
-.acc-ttl{font-size:13px;font-weight:600;display:flex;align-items:center}
-.grp{display:flex;align-items:center;gap:8px;font-size:13px}
-.grp .k{color:var(--t3)}
-.grp .v{font-weight:600}
-.sep{width:1px;height:16px;background:var(--line)}
-.next{margin-left:auto;font-size:13px;color:var(--t2)}
-.hint{font-size:12px;color:var(--t3)}
+/* ── acceptance card ── */
+.acc{margin-top:16px;padding:18px 28px 0}
+.crumb-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:24px}
+.crumb{display:flex;align-items:center;gap:8px;font-size:13px}
+.crumb a{color:var(--pri);cursor:pointer}
+.crumb a:hover{text-decoration:underline}
+.crumb .sl{color:#cdd2d8}
+.crumb .here{color:var(--t1)}
+.crumb .lock{color:var(--t3);cursor:default}
+.crumb-next{font-size:12px;color:var(--t3)}
 
-/* ── tags / buttons ── */
-.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:4px;font-size:12px;font-weight:500;white-space:nowrap}
-.tag.pend{background:var(--warn-w);color:var(--warn)}
-.tag.done{background:var(--pri-w);color:var(--pri)}
-.tag.neu{background:#f2f3f5;color:var(--t2)}
-.tag.mode{background:#fff;border:1px solid var(--line);color:var(--t1)}
-.btn{height:34px;padding:0 16px;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
-.btn.pri{background:var(--pri);color:#fff;border-color:var(--pri)}
-.btn.pri:hover{background:var(--pri-h)}
-.btn.pri:disabled{opacity:.6;cursor:default}
-.btn.sec{background:#fff;color:var(--t1);border-color:#d9dce1}
-.btn.sec:hover{border-color:var(--pri);color:var(--pri)}
-.btn.sm{height:28px;padding:0 12px;font-size:13px}
-.btn.full{width:100%}
-.lnk{background:none;border:0;color:var(--pri);font-size:13px;font-weight:500;cursor:pointer;padding:0}
-.lnk:hover{text-decoration:underline}
+/* signer tabs — light underline tabs, owner status inline */
+.stabs{display:flex;align-items:center;gap:36px;border-bottom:1px solid var(--line);margin-top:10px}
+.stab{padding:12px 0 13px;cursor:pointer;position:relative;display:flex;align-items:center;gap:10px;color:var(--t2);white-space:nowrap}
+.stab:hover{color:var(--t1)}
+.stab.on{color:var(--t1)}
+.stab.on::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--pri)}
+.stab .nm{font-size:14px}
+.stab.on .nm{font-weight:500}
+.stab .rl{font-size:12px;color:var(--t3)}
+.stab .ss{font-size:12px;color:var(--t2);display:inline-flex;align-items:center;gap:6px}
 
-/* ── signer tabs — one tab per signer, owner status on the tab ── */
-.stabs{display:flex;align-items:flex-end;gap:4px;margin-top:20px}
-.stab{display:flex;align-items:center;gap:10px;padding:10px 16px;min-width:250px;max-width:340px;border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;background:#f7f8fa;cursor:pointer;position:relative;top:1px}
-.stab.on{background:#fff;box-shadow:inset 0 2px 0 var(--pri);z-index:1}
-.av{width:32px;height:32px;border-radius:50%;background:#eef0f3;color:var(--t2);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.stab.on .av{background:var(--pri-w);color:var(--pri)}
-.stab .tx{display:flex;flex-direction:column;min-width:0}
-.stab .nm{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.stab .rl{font-size:12px;color:var(--t3);display:flex;align-items:center;gap:8px;margin-top:3px}
-.tabs-aside{padding:0 0 12px 6px}
+/* stepper — compact, fixed connectors, result line under each step */
+.steps{display:flex;align-items:flex-start;padding:22px 0;border-bottom:1px solid var(--line2)}
+.sp{display:flex;align-items:flex-start;gap:10px;flex-shrink:0}
+.sp .c{width:22px;height:22px;border-radius:50%;border:1px solid #d5d9df;color:var(--t3);font-size:12px;display:flex;align-items:center;justify-content:center;background:#fff;flex-shrink:0;margin-top:1px}
+.sp .c svg{width:11px;height:11px;stroke:currentColor;stroke-width:2.4;fill:none}
+.sp.done .c{border-color:var(--pri-l);color:var(--pri)}
+.sp.now .c{background:var(--pri);border-color:var(--pri);color:#fff}
+.sp.warn .c{background:var(--amb-dot);border-color:var(--amb-dot);color:#fff}
+.sp .tx{display:flex;flex-direction:column}
+.sp .lb{font-size:14px;color:var(--t2);line-height:24px}
+.sp.now .lb,.sp.warn .lb{color:var(--t1);font-weight:500}
+.sp.todo .lb{color:var(--t3)}
+.sp .cp{font-size:12px;color:var(--t3)}
+.sp.now .cp{color:var(--pri)}
+.sp.warn .cp{color:var(--amb)}
+.ln{width:56px;height:1px;background:#e3e6ea;margin:12px 16px 0;flex-shrink:0}
+.ln.done{background:var(--pri-l)}
 
-.spanel{background:#fff;border:1px solid var(--line);border-radius:0 8px 8px 8px}
-
-/* ── compact stepper: fixed connectors, a result line under every step ── */
-.steps{display:flex;align-items:flex-start;padding:18px 24px;border-bottom:1px solid var(--line2)}
-.st{display:flex;align-items:flex-start;gap:10px;flex-shrink:0}
-.st .dot{width:24px;height:24px;border-radius:50%;border:1.5px solid #c9cdd4;color:var(--t3);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;background:#fff;flex-shrink:0}
-.st .dot svg{width:12px;height:12px;stroke:currentColor;stroke-width:3;fill:none}
-.st.done .dot{background:var(--pri-w);border-color:var(--pri-w);color:var(--pri)}
-.st.cur .dot{background:var(--pri);border-color:var(--pri);color:#fff}
-.st.warn .dot{background:var(--warn);border-color:var(--warn);color:#fff}
-.st .tx{display:flex;flex-direction:column}
-.st .lb{font-size:14px;font-weight:500;line-height:24px}
-.st.todo .lb{color:var(--t3)}
-.st .cp{font-size:12px;color:var(--t3)}
-.st.cur .cp{color:var(--pri)}
-.st.warn .cp{color:var(--warn)}
-.conn{width:64px;height:1px;background:#dcdfe4;margin:12px 16px 0;flex-shrink:0}
-.conn.done{background:var(--pri)}
-
-/* ── body: details | current step — everything left-aligned ── */
-.sbody{display:grid;grid-template-columns:340px 1fr;min-height:380px}
-.det{border-right:1px solid var(--line2);padding:20px 24px}
-.det .sec{padding-bottom:16px}
-.det .sec+.sec{padding-top:16px;border-top:1px solid var(--line2)}
-.det h4{font-size:12px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px}
-.kv{display:grid;grid-template-columns:96px 1fr;gap:10px;font-size:13px;padding:4px 0}
+/* body: details | current step */
+.sbody{display:grid;grid-template-columns:300px 1fr}
+.det{padding:24px 28px 30px 0;border-right:1px solid var(--line2)}
+.det .grp+.grp{margin-top:22px}
+.det h4{font-size:12px;font-weight:400;color:var(--t3);margin-bottom:8px}
+.kv{display:grid;grid-template-columns:100px 1fr;gap:10px;font-size:13px;padding:3px 0}
 .kv .k{color:var(--t3)}
-.kv .v{font-weight:500;word-break:break-word}
+.kv .v{word-break:break-word}
 .kv .v.ok{color:var(--pri)}
-.kv .v.bad{color:#c5221f}
-.det .btn{margin-top:12px}
+.kv .v.bad{color:var(--red)}
+.det .lnk{margin-top:14px;display:inline-block}
 
-.curstep{padding:24px 32px 28px;max-width:760px}
-.eyebrow{font-size:12px;font-weight:600;color:var(--pri);letter-spacing:.05em}
-.eyebrow.warn{color:var(--warn)}
-.curstep h3,.result h3{font-size:18px;font-weight:600;margin:6px 0;display:flex;align-items:center}
-.desc{font-size:14px;color:var(--t2);line-height:1.65;max-width:620px}
-.box{margin-top:18px;border:1px solid var(--line);border-radius:8px;padding:12px 16px;background:#fafbfc;max-width:620px}
-.box.warn{background:var(--warn-w);border-color:var(--warn-b)}
+.mcol{padding:26px 0 34px 36px;max-width:780px}
+.eyebrow{font-size:12px;color:var(--pri)}
+.eyebrow.amb{color:var(--amb)}
+.ttl{font-size:17px;font-weight:500;margin:4px 0 8px;display:flex;align-items:center}
+.desc{font-size:13.5px;color:var(--t2);line-height:1.75;max-width:600px}
+.box{margin-top:20px;border:1px solid var(--line);border-radius:8px;padding:14px 18px;max-width:600px}
+.box.amb{background:var(--amb-w);border-color:var(--amb-l)}
 .box-row{display:flex;align-items:center;gap:10px;font-size:14px}
-.box-sub{font-size:12px;color:var(--t3);margin:4px 0 0 18px}
-.pulse{width:8px;height:8px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 0 rgba(180,83,9,.5);animation:pl 1.6s infinite}
-@keyframes pl{70%{box-shadow:0 0 0 7px rgba(180,83,9,0)}100%{box-shadow:0 0 0 0 rgba(180,83,9,0)}}
-.sub{font-size:13px;font-weight:600;margin:22px 0 6px}
-.sub .m{font-weight:400;color:var(--t3)}
-.dlist{list-style:none;max-width:620px}
-.dlist li{font-size:13px;padding:8px 0;border-bottom:1px solid var(--line2);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.box-sub{font-size:12px;color:var(--t3);margin:4px 0 0 16px}
+.pulse{width:6px;height:6px;border-radius:50%;background:var(--amb-dot);animation:pl 1.8s infinite}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(224,162,58,.45)}70%{box-shadow:0 0 0 7px rgba(224,162,58,0)}100%{box-shadow:0 0 0 0 rgba(224,162,58,0)}}
+.sub{font-size:12px;color:var(--t3);margin:28px 0 4px}
+.dlist{list-style:none;max-width:600px}
+.dlist li{font-size:13px;padding:10px 0;border-bottom:1px solid var(--line2);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dlist li:last-child{border-bottom:0}
 .dlist li.na{color:var(--t3)}
-.dlist .acts{display:flex;gap:6px}
-.actions{display:flex;gap:8px;margin-top:22px}
+.dlist .acts{display:flex;gap:16px}
+.actions{display:flex;gap:10px;margin-top:26px}
 .foot{font-size:12px;color:var(--t3);margin-top:12px}
 
-/* ── completed ── */
-.done-wrap{padding:24px 32px 28px;max-width:980px}
-.result{display:flex;align-items:flex-start;gap:14px;padding-bottom:20px;border-bottom:1px solid var(--line2)}
-.result .ic{width:40px;height:40px;border-radius:50%;background:var(--pri-w);color:var(--pri);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.result .ic svg{width:20px;height:20px;stroke:currentColor;stroke-width:2.5;fill:none}
-.result h3{margin-top:0}
-.result .meta{font-size:13px;color:var(--t2)}
-.result .acts{margin-left:auto;display:flex;gap:8px}
-.doc{display:grid;grid-template-columns:minmax(220px,1fr) 160px 120px 70px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line2);font-size:13px}
-.doc.hd{font-size:12px;color:var(--t3);padding:6px 0}
-.doc.na{color:var(--t3)}
-.next-box{margin-top:20px;font-size:13px;color:var(--t2);background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:12px 16px;line-height:1.6}
+/* buttons — one filled per screen */
+.btn{height:34px;padding:0 18px;border-radius:6px;font-size:13.5px;cursor:pointer;border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;transition:.15s}
+.btn.pri{background:var(--pri);color:#fff}
+.btn.pri:hover{background:var(--pri-h)}
+.btn.pri:disabled{opacity:.6;cursor:default}
+.btn.sec{background:#fff;color:var(--t1);border-color:#dfe2e6}
+.btn.sec:hover{border-color:var(--pri-l);color:var(--pri)}
+.lnk{background:none;border:0;color:var(--pri);font-size:13px;cursor:pointer;padding:0}
+.lnk:hover{text-decoration:underline}
 
-/* ── design-review markers + notes drawer ── */
-.mk{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#e5484d;color:#fff;font-size:11px;font-weight:700;font-style:normal;margin-left:8px;cursor:pointer;box-shadow:0 0 0 3px rgba(229,72,77,.18);flex-shrink:0;vertical-align:middle}
-.notes{position:fixed;top:0;right:0;bottom:0;width:420px;max-width:92vw;background:#fff;border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(0,0,0,.08);transform:translateX(100%);transition:transform .2s;z-index:60;overflow-y:auto;padding:20px 24px 90px}
+/* completed */
+.donewrap{padding:30px 0 34px;max-width:920px}
+.res{display:flex;align-items:center;gap:14px}
+.res .ic{width:38px;height:38px;border-radius:50%;border:1px solid var(--pri-l);color:var(--pri);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.res .ic svg{width:17px;height:17px;stroke:currentColor;stroke-width:2.2;fill:none}
+.res .ttl{margin:0}
+.res .meta{font-size:13px;color:var(--t3)}
+.res .acts{margin-left:auto;display:flex;gap:10px}
+.doc{display:grid;grid-template-columns:minmax(220px,1fr) 150px 120px 50px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line2);font-size:13px}
+.doc.hd{font-size:12px;color:var(--t3);padding:6px 0}
+.doc.na{color:var(--t3);border-bottom:0}
+.next-box{margin-top:24px;font-size:13px;color:var(--t2);background:#f8f9fb;border-radius:8px;padding:13px 18px;line-height:1.7}
+
+/* mode selection */
+.sel{padding:22px 0 38px}
+.sel .desc{margin-top:2px}
+.mcards{display:grid;grid-template-columns:repeat(2,minmax(0,380px));gap:16px;margin-top:22px}
+.mcard{border:1px solid var(--line);border-radius:10px;padding:20px 22px 22px;cursor:pointer;display:flex;gap:14px;transition:.15s;background:#fff}
+.mcard:hover{border-color:var(--pri-l)}
+.mcard.on{border-color:var(--pri);background:#fafcff}
+.radio{width:16px;height:16px;border-radius:50%;border:1px solid #c9ced5;margin-top:3px;flex-shrink:0;position:relative;background:#fff}
+.mcard.on .radio{border-color:var(--pri)}
+.mcard.on .radio::after{content:'';position:absolute;inset:3px;border-radius:50%;background:var(--pri)}
+.mcard h5{font-size:15px;font-weight:500;display:flex;align-items:center;gap:8px}
+.mcard p{font-size:13px;color:var(--t2);line-height:1.7;margin-top:6px}
+.mcard .meta{font-size:12px;color:var(--t3);margin-top:14px;line-height:1.9}
+.chip{font-size:11px;color:var(--pri);background:var(--pri-w);border-radius:3px;padding:1px 6px;font-weight:400}
+.sel-note{font-size:12px;color:var(--t3);margin-top:14px}
+
+/* ── review markers + notes drawer ── */
+.mk{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:1px solid #f1aaa4;color:var(--red);background:#fff6f5;font-size:10.5px;font-style:normal;margin-left:8px;cursor:pointer;flex-shrink:0;vertical-align:middle;line-height:1}
+.notes{position:fixed;top:0;right:0;bottom:0;width:420px;max-width:92vw;background:#fff;border-left:1px solid var(--line);box-shadow:-10px 0 30px rgba(31,35,41,.06);transform:translateX(100%);transition:transform .2s;z-index:60;overflow-y:auto;padding:22px 26px 90px}
 .notes.open{transform:none}
 .notes-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-.notes-hd h2{font-size:16px}
-.notes .x{border:0;background:#f2f3f5;width:28px;height:28px;border-radius:6px;cursor:pointer;font-size:14px}
-.notes .lead{font-size:12px;color:var(--t3);line-height:1.6;margin-bottom:8px}
-.note{padding:14px 0;border-bottom:1px solid var(--line2)}
-.note.hl{background:#fff6f6;margin:0 -24px;padding:14px 24px}
-.note h5{font-size:14px;display:flex;align-items:center;gap:8px}
+.notes-hd h2{font-size:16px;font-weight:500}
+.notes .x{border:0;background:#f4f5f7;width:28px;height:28px;border-radius:6px;cursor:pointer;color:var(--t2)}
+.notes .lead{font-size:12px;color:var(--t3);line-height:1.7;margin-bottom:6px}
+.note{padding:16px 0;border-bottom:1px solid var(--line2)}
+.note.hl{background:#fffafa;margin:0 -26px;padding:16px 26px}
+.note h5{font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px}
 .note h5 .mk{margin-left:0}
 .note .q{font-size:12px;color:var(--t3);margin-top:6px}
-.note p{font-size:13px;color:var(--t2);line-height:1.7;margin-top:6px}
-.cost{display:inline-block;font-size:11px;border-radius:3px;padding:1px 6px;margin-top:8px;margin-right:4px;background:#f2f3f5;color:var(--t2)}
+.note p{font-size:13px;color:var(--t2);line-height:1.75;margin-top:6px}
+.cost{display:inline-block;font-size:11px;border-radius:3px;padding:1px 6px;margin-top:8px;margin-right:4px;background:#f4f5f7;color:var(--t2)}
 .cost.fe{background:var(--pri-w);color:var(--pri)}
-.notes h6{font-size:13px;margin:22px 0 4px}
+.notes h6{font-size:13px;font-weight:500;margin:24px 0 4px}
 .notes ul{padding-left:18px}
-.notes li{font-size:12.5px;color:var(--t2);line-height:1.7;margin-top:6px}
+.notes li{font-size:12.5px;color:var(--t2);line-height:1.75;margin-top:6px}
 
 /* ── prototype control bar (not part of the product) ── */
-.proto{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#1f2329;border-radius:10px;padding:6px;display:flex;gap:2px;align-items:center;box-shadow:0 8px 28px rgba(0,0,0,.28);z-index:50}
-.proto .lbl{padding:0 10px;color:#86909c;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
-.proto button{background:transparent;border:0;color:#c9cdd4;padding:7px 12px;border-radius:6px;cursor:pointer;font-size:12px;white-space:nowrap}
-.proto button:hover{color:#fff}
-.proto button.on{background:#fff;color:#1f2329}
-.proto .vs{width:1px;height:18px;background:#3a3f47;margin:0 6px}
-.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#1f2329;color:#fff;font-size:13px;padding:9px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:70;max-width:80vw}
+.proto{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:10px;padding:5px;display:flex;gap:2px;align-items:center;box-shadow:0 6px 24px rgba(31,35,41,.10);z-index:50}
+.proto .lbl{padding:0 8px 0 10px;color:var(--t3);font-size:11px}
+.proto button{background:transparent;border:0;color:var(--t2);padding:6px 11px;border-radius:6px;cursor:pointer;font-size:12px;white-space:nowrap}
+.proto button:hover{background:#f4f6f8}
+.proto button.on{background:var(--pri-w);color:var(--pri)}
+.proto .vs{width:1px;height:16px;background:var(--line);margin:0 4px}
+.toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#3a414b;color:#fff;font-size:13px;padding:9px 16px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:70;max-width:80vw}
 .toast.on{opacity:1}
 </style>
 </head>
 <body>
 
 <nav class="rail">
-  <svg class="logo" width="30" height="30" viewBox="0 0 30 30"><g fill="#d71920"><rect x="4" y="5" width="22" height="3" rx="1.5" transform="rotate(-18 15 6.5)"/><rect x="4" y="11" width="22" height="3" rx="1.5" transform="rotate(-18 15 12.5)"/><rect x="4" y="17" width="22" height="3" rx="1.5" transform="rotate(-18 15 18.5)"/><rect x="4" y="23" width="22" height="3" rx="1.5" transform="rotate(-18 15 24.5)"/></g></svg>
+  <svg class="logo" width="28" height="28" viewBox="0 0 30 30"><g fill="#d71920"><rect x="4" y="5" width="22" height="3" rx="1.5" transform="rotate(-18 15 6.5)"/><rect x="4" y="11" width="22" height="3" rx="1.5" transform="rotate(-18 15 12.5)"/><rect x="4" y="17" width="22" height="3" rx="1.5" transform="rotate(-18 15 18.5)"/><rect x="4" y="23" width="22" height="3" rx="1.5" transform="rotate(-18 15 24.5)"/></g></svg>
   <i><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></i>
   <i><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h5"/></svg></i>
   <i><svg viewBox="0 0 24 24"><path d="M4 9l2-5h12l2 5M4 9h16v11H4z"/></svg></i>
@@ -195,79 +213,86 @@ button{font-family:inherit}
   <header class="topbar">
     <span class="ttab">User Management</span>
     <span class="ttab">To-Do-List</span>
-    <span class="ttab" id="topCase">TTI/HP/2026/Y0286615</span>
+    <span class="ttab">TTI/HP/2026/Y0286615</span>
     <span class="ttab on">Contract</span>
     <span class="tright">V26.12.30.DEV <span class="d">|</span> v_winniewwang <span class="d">|</span> 59:55</span>
   </header>
   <div class="page" id="page"></div>
 </div>
 
-<!-- design notes drawer (Chinese — for the team, not the client UI) -->
+<!-- design notes (Chinese — for the team, not the client UI) -->
 <aside class="notes" id="notes">
-  <div class="notes-hd"><h2>设计说明</h2><button class="x" onclick="toggleNotes()">✕</button></div>
-  <div class="lead">页面上的红色数字对应下面 5 个问题。点数字可直接定位。所有改动只用到 SIT 已有组件（Tabs / Steps / 键值对 / Tag / Button），不引入新控件。</div>
+  <div class="notes-hd"><h2>设计说明 · v2</h2><button class="x" onclick="toggleNotes()">✕</button></div>
+  <div class="lead">页面上的红圈数字对应下面各条，点击可定位。只用 SIT 已有组件：Tabs / Steps / 键值对 / 单选卡片 / Button。</div>
 
   <div class="note" id="n1">
     <h5><i class="mk">1</i>Acceptance 页签 → 签约人页签</h5>
     <div class="q">原问题：页签 "Acceptance" 别扭、多余，后续要换成不同签约人的 tab。</div>
-    <p>现在就换成签约人页签：每个页签 = 一个签约人，显示<b>头像缩写 + 姓名 + 角色 + 本人状态</b>。单签约人案件也只显示一个页签，结构与后续多人完全一致，不用二次改版。切到"④ Multi-signer"可看两人时的样子。</p>
-    <span class="cost fe">纯前端</span><span class="cost">tab 数据源从固定值改为签约人列表</span>
+    <p>直接换成签约人页签：<b>姓名 · 角色 · 本人状态</b>。改用细下划线样式，比卡片式页签轻很多。单签约人也只显示一个，结构与多人一致，切到 ⑤ 可看两人的效果。</p>
+    <span class="cost fe">纯前端</span><span class="cost">tab 数据源改为签约人列表</span>
   </div>
 
   <div class="note" id="n2">
-    <h5><i class="mk">2</i>Back → Change method，放到它改的那个值旁边</h5>
-    <div class="q">原问题：Back 的作用是重选签约方式，但位置很奇怪。</div>
-    <p>"Back" 暗示离开页面，实际是<b>改签约方式</b>。而签约方式是<b>案件层</b>属性（所有签约人共用一种方式），所以改名 "Change method"，放进案件卡底部的 Acceptance 条，紧挨 Method 值。</p>
-    <p>顺带去重：SIT 的 OTP 卡里还有一个 "Switch to Manual"，跟 Back 是同一功能。FSD 8.2 规定 E→M 主动切换本就是每页常驻入口，合并后只留这一处。</p>
-    <p>状态规则：完成后显示 "Locked — acceptance completed"（FSD 8.4）；不满足双资格时不给按钮，直接写原因（如"case has a guarantor"），用户不必点进去才发现不可用。</p>
-    <span class="cost fe">纯前端</span><span class="cost">移位置 + 改文案</span>
+    <h5><i class="mk">2</i>Back → 面包屑 "Signing mode / E-Acceptance"</h5>
+    <div class="q">原问题：Back 是重返选择签约方式，位置很奇怪。（v1 放到案件头部不合适：选择页本身是一整页，首次进入也是它。）</div>
+    <p>选择页和签约流程页是<b>上下级关系</b>：先选方式，再进流程。用面包屑表达这层关系，比孤零零的 "← Back" 清楚——一眼看到"我在哪个方式下、点哪里能回去"。</p>
+    <p><b>位置</b>：在签约人页签<b>上方</b>。签约方式是案件层的，所有签约人共用，所以选择页上不出现签约人页签（切到 ⓪ 对比）。</p>
+    <p><b>状态</b>：签约完成后 "Signing mode" 变灰不可点（FSD 8.4）。顺带去掉 SIT 的 OTP 卡里重复的 "Switch to Manual"——同一功能只留这一个入口（FSD 8.2 主动切换常驻）。</p>
+    <span class="cost fe">纯前端</span><span class="cost">Back 换成 Breadcrumb 组件</span>
+  </div>
+
+  <div class="note" id="n0">
+    <h5><i class="mk">0</i>选择页：单选卡片 + Continue</h5>
+    <p>FSD Step 2 写的是"两种都显示，<b>电子签默认选中</b>"——单选卡片天然表达"默认选中"，再用一个 Continue 确认，避免两个大按钮并排抢注意力。</p>
+    <p>与其他页面一样左对齐，统一阅读线。卡片底部一行写清适用条件。不满足电子签资格时只显示 Manual 卡并写明原因（FSD 8.1：不显示、不高亮）——从 ⑤ 点面包屑可看到。</p>
+    <span class="cost fe">纯前端</span>
   </div>
 
   <div class="note" id="n3">
-    <h5><i class="mk">3</i>步骤条：收紧，并让它承载信息</h5>
-    <div class="q">原问题：1/2/3 步导航条细细的、松散的线横跨整屏，不协调。</div>
-    <p>连接线固定 64px，步骤条靠左紧凑排列，不再拉满屏幕。每一步下面加一行结果：<b>Matched · 14:02</b> / <b>Waiting for customer</b> / <b>Not started</b>。步骤条从"装饰"变成"进度+结论"，完成页因此不需要再重复一遍各步结果。</p>
-    <p>当前步用实心蓝；走到 OTP 兜底时第 3 步变琥珀色，一眼可见"走了异常分支"。</p>
-    <span class="cost fe">纯前端</span><span class="cost">Steps 组件限宽 + description；时间取已有的 Response Time</span>
+    <h5><i class="mk">3</i>步骤条：收紧，并承载信息</h5>
+    <div class="q">原问题：细细的、松散的线横跨整屏，不协调。</div>
+    <p>连接线固定 56px，靠左紧凑排列。每步下面一行结果：<b>Matched · 14:02</b> / <b>Waiting for customer</b>。已完成步骤用浅蓝描边，只有当前步是实心——视觉重心只有一个。OTP 兜底时第 3 步变琥珀色。</p>
+    <span class="cost fe">纯前端</span><span class="cost">Steps 限宽 + description，时间取已有 Response Time</span>
   </div>
 
   <div class="note" id="n4">
-    <h5><i class="mk">4</i>统一一条阅读线：全部左对齐，固定层级</h5>
-    <div class="q">原问题：完成后信息零散，不知道看什么；有的居中、有的左对齐。</div>
-    <p><b>进行中</b>：左侧详情栏 + 右侧"当前步骤"。右侧固定为 眉标(STEP x OF 3) → 标题 → 说明 → 状态框 → 按钮，按钮永远在内容底部左侧。取消原来悬浮居中的小卡片和大片留白。</p>
-    <p><b>完成后</b>：只有三层——① 结论头（结果 + 时间 + 确认方式 + 两个入口按钮）② 已归档文件清单 ③ 下一步提示（不会自动进 CRA）。从上往下读完即可。</p>
-    <span class="cost fe">纯前端</span><span class="cost">归档状态需后端字段（FSD 11.7 已定义）</span>
+    <h5><i class="mk">4</i>一条阅读线 + 清淡的视觉</h5>
+    <div class="q">原问题：完成后信息零散；有的居中有的左对齐。v1 反馈：太浓重。</div>
+    <p><b>结构</b>：进行中 = 左详情 + 右"当前步骤"（眉标 → 标题 → 说明 → 状态框 → 按钮）。完成 = 结论 → 归档清单 → 下一步，三层读完即可。全部左对齐。</p>
+    <p><b>视觉规则</b>：只用 400 / 500 两个字重，不用粗体；文字三级灰；状态用"圆点 + 文字"代替色块标签；除琥珀色提醒框外不用底色填充；每屏只有一个实心按钮；间距加大，留出呼吸感。</p>
+    <span class="cost fe">纯前端</span>
   </div>
 
   <div class="note" id="n5">
-    <h5><i class="mk">5</i>案件状态 vs 签约人状态，分两层</h5>
-    <div class="q">原问题：分不清整个 case 和不同人的签约状态，当前页签属主的状态没地方展示。</div>
-    <p><b>案件层</b>：案件卡底部新增 Acceptance 条 = Method / Status / 进度(x/y) / 下一步。对应 FSD 3.1 的 acceptance_mode + acceptance_status 两个字段。</p>
-    <p><b>签约人层</b>：状态显示在页签上，跟着人走。</p>
-    <p>同时删掉案件号旁孤零零的 Pending/Completed 标签，并把 "Status" 改名 "Application Status"。截图 2 里 "Completed" 标签 + "Pending Checking and Maintenance" 并列，根本分不清哪个是哪个。</p>
-    <span class="cost">字段已有</span><span class="cost">签约人状态由该人 biometric 结果推导</span>
+    <h5><i class="mk">5</i>案件状态 vs 签约人状态</h5>
+    <div class="q">原问题：分不清整个 case 和不同人的签约状态；当前页签属主的状态没地方展示。</div>
+    <p><b>案件层</b>：案件信息里补两个字段 <b>Acceptance Mode</b> / <b>Acceptance Status</b>（对应 FSD 3.1 的 acceptance_mode / acceptance_status），正好填在第三行空着的两格，不增加区块。状态里带进度，如 "Pending · 1 of 2 verified"。</p>
+    <p><b>签约人层</b>：状态跟在页签上。</p>
+    <p>案件号旁孤零零的 Pending/Completed 删除，"Status" 改名 "Application Status"——SIT 截图里 "Completed" 和 "Pending Checking and Maintenance" 并列，分不清哪个是哪个。</p>
+    <span class="cost">字段已有（FSD 3.1）</span><span class="cost">签约人状态由该人 biometric 结果推导</span>
   </div>
 
   <h6>顺带发现的 SIT 问题（截图里可见）</h6>
   <ul>
-    <li><b>截图 2</b>：完成文案 "completed E-Acceptance <u>on via</u> Biometric" —— on 后面的日期没取到。</li>
-    <li><b>截图 3</b>：Biometric Status 显示 "OTP Sent"，把 OTP 状态塞进了生物识别字段。FSD 9.1.2 规定只有 Matched / Unmatched / Error / Pending，这里应为 Unmatched，OTP 状态单独展示（原型里放在了右侧状态框）。</li>
-    <li><b>截图 3</b>：Resend OTP 是主按钮 —— FSD Step 6 写 OTP 页面功能全部由 RIB 提供，CrediOS 能否触发重发需确认；即便能，销售此刻的主动作也是 Refresh Status，主次应对调。</li>
-    <li><b>截图 3</b>："Switch to Manual" 常显在 OTP 卡里，与 Back 重复（见 ②）。</li>
-    <li><b>截图 1</b>：第 1 步已 Matched，但 Request / Response Time、Attempts 全是 "—"，第一步的生物识别记录没带到第 2 步。</li>
-    <li><b>截图 1 / 3</b>：详情栏缺 Biometric Report 入口（FSD p14 主信息页按钮之一），原型已补在详情栏底部。</li>
+    <li>完成文案 "completed E-Acceptance <u>on via</u> Biometric" —— on 后面日期缺失。</li>
+    <li>OTP 页 Biometric Status 显示 "OTP Sent"，把 OTP 状态塞进了生物识别字段。FSD 9.1.2 只有 Matched / Unmatched / Error / Pending，这里应为 Unmatched；OTP 状态单独展示。</li>
+    <li>OTP 页 Resend OTP 是主按钮 —— FSD Step 6 写 OTP 功能全部由 RIB 提供，CrediOS 能否发起重发需确认；即便能，此刻主动作也是 Refresh Status。</li>
+    <li>Step 2 已 Matched，但 Request / Response Time、Attempts 全是 "—"，第一步的记录没带过来。</li>
+    <li>详情栏缺 Biometric Report 入口（FSD p14），已补。</li>
   </ul>
 </aside>
 
-<div class="proto" id="proto">
+<div class="proto">
   <span class="lbl">Prototype</span>
-  <button data-k="rib" onclick="setState('rib')">① Step 2 · RIB review</button>
-  <button data-k="otp" onclick="setState('otp')">② Step 3 · OTP at RIB</button>
-  <button data-k="done" onclick="setState('done')">③ Completed</button>
-  <button data-k="multi" onclick="setState('multi')">④ Multi-signer</button>
+  <button data-k="select" onclick="setState('select')">⓪ Select mode</button>
+  <button data-k="s1" onclick="setState('s1')">① Step 1</button>
+  <button data-k="rib" onclick="setState('rib')">② Step 2 · RIB</button>
+  <button data-k="otp" onclick="setState('otp')">③ Step 3 · OTP</button>
+  <button data-k="done" onclick="setState('done')">④ Completed</button>
+  <button data-k="multi" onclick="setState('multi')">⑤ Multi-signer</button>
   <span class="vs"></span>
   <button id="bAnno" onclick="toggleAnno()">标注 ON</button>
-  <button id="bNotes" onclick="toggleNotes()">设计说明</button>
+  <button onclick="toggleNotes()">设计说明</button>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -275,109 +300,109 @@ button{font-family:inherit}
 var CHECK='<svg viewBox="0 0 24 24"><polyline points="5 12 10 17 19 7"/></svg>';
 var SALES={staff:'v_winniewwang',staffName:'Wanying'};
 
-// Each state mirrors one SIT screenshot (same case data), plus a multi-signer case.
+var CASE_W={no:'TTI/HP/2026/Y0287224',cp:'200/HP/2026/Y0287224',app:'Approved',lend:'Islamic',req:'--',
+  date:'02-12-2026',pool:'Xpress or Generic Special Event',prod:'FINP ATB Indirect_New Vehicle',amd:'0',
+  name:'ISL BM WANYING USED',guar:'0'};
+
+// acc: [mode, dotClass, status text]
 var STATES={
-  rib:{
-    case:{no:'TTI/HP/2026/Y0286489',cp:'200/HP/2026/Y0286489',app:'Approved',lend:'Islamic',req:'--',
+  select:{view:'select',case:CASE_W,acc:['—','gray','Not started'],eaOk:true},
+  s1:{case:CASE_W,acc:['E-Acceptance','amb','Pending · 0 of 1 signer completed'],
+    next:'Next: verify the customer\'s identity',active:0,
+    signers:[{name:'ISL BM WANYING USED',role:'Primary Applicant',st:['amb','In progress'],view:'s1',
+      steps:[{l:'Identity Verification',c:'Reader is ready',s:'now'},
+             {l:'Review & Accept at RIB',c:'Not started',s:'todo'},
+             {l:'E-Acceptance Confirmation',c:'Not started',s:'todo'}],
+      det:{name:'ISL BM WANYING USED',id:'900812-14-5521',bType:'Identity Verification',bStatus:'Pending',bCls:'',
+           req:'—',res:'—',att:'0 / 3'}}]},
+  rib:{case:{no:'TTI/HP/2026/Y0286489',cp:'200/HP/2026/Y0286489',app:'Approved',lend:'Islamic',req:'--',
           date:'25-11-2026',pool:'Xpress or Generic Multiple Profile',prod:'FINP ATB Indirect_New Vehicle',amd:'0',
           name:'E-ACCEPTANCEMYPR(RED) ISLAMIC BM',guar:'0'},
-    acc:{mode:'E-Acceptance',canChange:true,status:'Pending',stCls:'pend',progK:'Signers completed',progV:'0 / 1',
-         next:'Next: customer submits on RIB'},
-    lr:'14:05:12',active:0,
-    signers:[{name:'E-ACCEPTANCEMYPR(RED) ISLAMIC BM',ini:'EA',role:'Primary Applicant',tag:['pend','In progress'],view:'rib',
+    acc:['E-Acceptance','amb','Pending · 0 of 1 signer completed'],
+    next:'Next: customer submits on RIB',lr:'14:05:12',active:0,
+    signers:[{name:'E-ACCEPTANCEMYPR(RED) ISLAMIC BM',role:'Primary Applicant',st:['amb','In progress'],view:'rib',
       steps:[{l:'Identity Verification',c:'Matched · 14:02',s:'done'},
-             {l:'Review & Accept at RIB',c:'Waiting for customer',s:'cur'},
+             {l:'Review & Accept at RIB',c:'Waiting for customer',s:'now'},
              {l:'E-Acceptance Confirmation',c:'Not started',s:'todo'}],
       det:{name:'E-ACCEPTANCEMYPR(RED) ISLAMIC BM',id:'970709-11-7869',bType:'Identity Verification',bStatus:'Matched',bCls:'ok',
-           req:'03-12-2026 14:01:48',res:'03-12-2026 14:02:03',att:'1 / 3'}}]
-  },
-  otp:{
-    case:{no:'BBM/HP/2026/Y0196333',cp:'290/HP/2026/Y0196333',app:'Approved',lend:'Conventional',req:'--',
+           req:'03-12-2026 14:01:48',res:'03-12-2026 14:02:03',att:'1 / 3'}}]},
+  otp:{case:{no:'BBM/HP/2026/Y0196333',cp:'290/HP/2026/Y0196333',app:'Approved',lend:'Conventional',req:'--',
           date:'24-11-2026',pool:'Xpress or Generic Special Event',prod:'yhm-test002',amd:'0',
           name:'E-ACCEPTANCE WANYING',guar:'0'},
-    acc:{mode:'E-Acceptance',canChange:true,status:'Pending',stCls:'pend',progK:'Signers completed',progV:'0 / 1',
-         next:'Next: OTP result from RIB'},
-    lr:'14:21:40',active:0,
-    signers:[{name:'E-ACCEPTANCE WANYING',ini:'EW',role:'Primary Applicant',tag:['pend','In progress'],view:'otp',
+    acc:['E-Acceptance','amb','Pending · 0 of 1 signer completed'],
+    next:'Next: OTP result from RIB',lr:'14:21:40',active:0,
+    signers:[{name:'E-ACCEPTANCE WANYING',role:'Primary Applicant',st:['amb','In progress'],view:'otp',
       steps:[{l:'Identity Verification',c:'Matched · 14:02',s:'done'},
              {l:'Review & Accept at RIB',c:'Submitted · 14:12',s:'done'},
-             {l:'E-Acceptance Confirmation',c:'Fingerprint 3/3 failed · OTP at RIB',s:'warn'}],
+             {l:'E-Acceptance Confirmation',c:'Fingerprint 3/3 unmatched · OTP at RIB',s:'warn'}],
       det:{name:'E-ACCEPTANCE WANYING',id:'830210-02-1362',bType:'E-Acceptance Confirmation',bStatus:'Unmatched',bCls:'bad',
-           req:'03-12-2026 14:19:31',res:'03-12-2026 14:19:47',att:'3 / 3'}}]
-  },
-  done:{
-    case:{no:'TTI/HP/2026/Y0287177',cp:'200/HP/2026/Y0287177',app:'Pending Checking and Maintenance',lend:'Conventional',req:'--',
+           req:'03-12-2026 14:19:31',res:'03-12-2026 14:19:47',att:'3 / 3'}}]},
+  done:{case:{no:'TTI/HP/2026/Y0287177',cp:'200/HP/2026/Y0287177',app:'Pending Checking and Maintenance',lend:'Conventional',req:'--',
           date:'01-12-2026',pool:'Xpress or Generic Special Event',prod:'F143 HP Indirect_New Vehicle',amd:'0',
           name:'LUYOU',guar:'0'},
-    acc:{mode:'E-Acceptance',canChange:false,changeHint:'Locked — acceptance completed',status:'Completed',stCls:'done',
-         progK:'Signers completed',progV:'1 / 1',next:'Next: Proceed to CRA (manual)'},
-    active:0,
-    signers:[{name:'LUYOU',ini:'LU',role:'Primary Applicant',tag:['done','Completed'],view:'done',
+    acc:['E-Acceptance','pri','Completed · 1 of 1 signer'],locked:true,
+    next:'Next: Proceed to CRA (manual)',active:0,
+    signers:[{name:'LUYOU',role:'Primary Applicant',st:['pri','Completed'],view:'done',
       steps:[{l:'Identity Verification',c:'Matched · 16:31',s:'done'},
              {l:'Review & Accept at RIB',c:'Submitted · 16:42',s:'done'},
-             {l:'E-Acceptance Confirmation',c:'Matched · 16:50',s:'done'}]}]
-  },
-  multi:{
-    case:{no:'KRP/HP/2026/Y0010922',cp:'375/HP/2026/Y0010922',app:'Approved',lend:'Conventional',req:'--',
+             {l:'E-Acceptance Confirmation',c:'Matched · 16:50',s:'done'}]}]},
+  multi:{case:{no:'KRP/HP/2026/Y0010922',cp:'375/HP/2026/Y0010922',app:'Approved',lend:'Conventional',req:'--',
           date:'02-12-2026',pool:'Xpress or Generic Special Event',prod:'F143 HP Direct_Used Vehicle',amd:'0',
           name:'GGBOUND',guar:'1'},
-    acc:{mode:'Manual Acceptance',canChange:false,changeHint:'E-Acceptance not available — case has a guarantor',
-         status:'Pending',stCls:'pend',progK:'Identity verified',progV:'1 / 2',
-         next:'Completes on upload of the signed CRA HP Agreement'},
-    active:1,
+    acc:['Manual Acceptance','amb','Pending · 1 of 2 verified'],eaOk:false,
+    next:'Completes on upload of the signed CRA HP Agreement',active:1,
     signers:[
-      {name:'GGBOUND',ini:'GG',role:'Primary Applicant',tag:['done','Verified'],view:'mverified',
+      {name:'GGBOUND',role:'Primary Applicant',st:['pri','Verified'],view:'mverified',
        det:{name:'GGBOUND',id:'60-12-2308243',role:'Primary Applicant',bType:'Manual Acceptance Verification',bStatus:'Matched',bCls:'ok',
             req:'02-12-2026 10:14:05',res:'02-12-2026 10:14:22',att:'1 / 3'}},
-      {name:'MASLIZAWATI BINTI MOHAMAD',ini:'MM',role:'Guarantor',tag:['pend','Pending'],view:'mbio',
+      {name:'MASLIZAWATI BINTI MOHAMAD',role:'Guarantor',st:['amb','Pending'],view:'mbio',
        det:{name:'MASLIZAWATI BINTI MOHAMAD',id:'60-12-2597236',role:'Guarantor',bType:'Manual Acceptance Verification',bStatus:'Pending',bCls:'',
-            req:'—',res:'—',att:'0 / 3'}}]
-  }
+            req:'—',res:'—',att:'0 / 3'}}]}
 };
 
-var cur='rib', anno=true;
+var cur='select', anno=true, selMode='ea', selFrom=null;
 
-function mk(n){return anno?'<i class="mk" onclick="openNote('+n+')" title="Design note '+n+'">'+n+'</i>':'';}
+function mk(n){return anno?'<i class="mk" onclick="openNote(\''+n+'\')" title="Design note">'+n+'</i>':'';}
 function kv(k,v,cls){return '<div class="kv"><span class="k">'+k+'</span><span class="v '+(cls||'')+'">'+v+'</span></div>';}
+function stTxt(d,t){return '<span class="st-txt"><i class="dot '+d+'"></i>'+t+'</span>';}
 
+// ── case card: Acceptance Mode / Status fill the two empty slots of row 3 ──
 function caseHTML(st){
   var c=st.case,a=st.acc;
   var f=[['CP No.',c.cp],['Application Status',c.app],['Lending Type',c.lend],['Request Type',c.req],
          ['App. Date',c.date],['Pool Group',c.pool],['Product Code',c.prod],['Amendment',c.amd],
-         ['Applicant Name',c.name],['No. of Guarantors',c.guar]];
-  var grid=f.map(function(x){return '<div class="f"><label>'+x[0]+'</label><span>'+x[1]+'</span></div>';}).join('');
-  var change=a.canChange
-    ?'<button class="lnk" onclick="changeMethod()">Change method</button>'+mk(2)
-    :'<span class="hint">'+a.changeHint+'</span>'+mk(2);
-  return '<section class="case">'
-    +'<div class="case-hd"><span class="case-no">'+c.no+'</span></div>'
-    +'<div class="case-grid">'+grid+'</div>'
-    +'<div class="acc-strip">'
-    +  '<span class="acc-ttl">Acceptance'+mk(5)+'</span>'
-    +  '<span class="grp"><span class="k">Method</span><span class="tag mode">'+a.mode+'</span>'+change+'</span>'
-    +  '<span class="sep"></span>'
-    +  '<span class="grp"><span class="k">Status</span><span class="tag '+a.stCls+'">'+a.status+'</span></span>'
-    +  '<span class="sep"></span>'
-    +  '<span class="grp"><span class="k">'+a.progK+'</span><span class="v">'+a.progV+'</span></span>'
-    +  '<span class="next">'+a.next+'</span>'
+         ['Applicant Name',c.name],['No. of Guarantors',c.guar],
+         ['Acceptance Mode'+mk(5),a[0]],['Acceptance Status',stTxt(a[1],a[2])]];
+  return '<section class="card case"><div class="case-no">'+c.no+'</div><div class="case-grid">'
+    +f.map(function(x){return '<div class="f"><label>'+x[0]+'</label><span>'+x[1]+'</span></div>';}).join('')
     +'</div></section>';
+}
+
+// ── breadcrumb: Signing mode / <mode> ──
+function crumbHTML(st){
+  var right=st.next?'<span class="crumb-next">'+st.next+'</span>':'';
+  if(st.view==='select')
+    return '<div class="crumb-row"><div class="crumb"><span class="here">Signing mode</span>'+mk(2)+'</div></div>';
+  var first=st.locked
+    ?'<span class="lock" title="Locked — acceptance completed">Signing mode</span>'
+    :'<a onclick="goSelect()">Signing mode</a>';
+  return '<div class="crumb-row"><div class="crumb">'+first+'<span class="sl">/</span><span class="here">'+st.acc[0]+'</span>'+mk(2)+'</div>'+right+'</div>';
 }
 
 function tabsHTML(st){
   return '<div class="stabs">'+st.signers.map(function(s,i){
     var on=i===st.active;
     return '<div class="stab'+(on?' on':'')+'" onclick="selectSigner('+i+')">'
-      +'<span class="av">'+s.ini+'</span>'
-      +'<span class="tx"><span class="nm" title="'+s.name+'">'+s.name+'</span>'
-      +'<span class="rl">'+s.role+'<span class="tag '+s.tag[0]+'">'+s.tag[1]+'</span>'+(on?mk(5):'')+'</span></span></div>';
-  }).join('')+'<span class="tabs-aside">'+mk(1)+'</span></div>';
+      +'<span class="nm">'+s.name+'</span><span class="rl">'+s.role+'</span>'
+      +'<span class="ss"><i class="dot '+s.st[0]+'"></i>'+s.st[1]+'</span>'+(on?mk(5):'')+'</div>';
+  }).join('')+mk(1)+'</div>';
 }
 
 function stepsHTML(steps){
   var h='<div class="steps">';
   steps.forEach(function(s,i){
-    if(i>0)h+='<span class="conn'+(steps[i-1].s==='done'?' done':'')+'"></span>';
-    h+='<div class="st '+s.s+'"><span class="dot">'+(s.s==='done'?CHECK:(i+1))+'</span>'
+    if(i>0)h+='<span class="ln'+(steps[i-1].s==='done'?' done':'')+'"></span>';
+    h+='<div class="sp '+s.s+'"><span class="c">'+(s.s==='done'?CHECK:(i+1))+'</span>'
       +'<span class="tx"><span class="lb">'+s.l+'</span><span class="cp">'+s.c+'</span></span></div>';
   });
   return h+mk(3)+'</div>';
@@ -385,107 +410,152 @@ function stepsHTML(steps){
 
 function detHTML(d){
   return '<aside class="det">'
-    +'<div class="sec"><h4>Customer</h4>'+kv('Name',d.name)+kv('ID Number',d.id)+(d.role?kv('Role',d.role):'')+'</div>'
-    +'<div class="sec"><h4>Sales</h4>'+kv('Staff Code',SALES.staff)+kv('Staff Name',SALES.staffName)+'</div>'
-    +'<div class="sec"><h4>Biometric</h4>'+kv('Type',d.bType)+kv('Status',d.bStatus,d.bCls)
+    +'<div class="grp"><h4>Customer</h4>'+kv('Name',d.name)+kv('ID Number',d.id)+(d.role?kv('Role',d.role):'')+'</div>'
+    +'<div class="grp"><h4>Sales</h4>'+kv('Staff Code',SALES.staff)+kv('Staff Name',SALES.staffName)+'</div>'
+    +'<div class="grp"><h4>Biometric</h4>'+kv('Type',d.bType)+kv('Status',d.bStatus,d.bCls)
     +  kv('Request Time',d.req)+kv('Response Time',d.res)+kv('Attempts',d.att)
-    +  '<button class="btn sec sm full" onclick="openBioReport()">Biometric Report</button></div>'
+    +  '<button class="lnk" onclick="openBioReport()">Biometric Report</button></div>'
     +'</aside>';
 }
 
 function paperDocs(list){
   return '<ul class="dlist">'+list.map(function(n){
-    return '<li><span>'+n+'</span><span class="acts"><button class="btn sec sm" onclick="viewDoc()">View</button><button class="btn sec sm" onclick="viewDoc()">Download</button></span></li>';
+    return '<li><span>'+n+'</span><span class="acts"><button class="lnk" onclick="viewDoc()">View</button><button class="lnk" onclick="viewDoc()">Download</button></span></li>';
   }).join('')+'</ul>';
 }
 
-// ── current-step views: eyebrow → title → description → status box → actions ──
-function viewRIB(st){
-  return '<div class="eyebrow">STEP 2 OF 3</div>'
-    +'<h3>Customer reviewing at RIB'+mk(4)+'</h3>'
-    +'<p class="desc">The customer reads and confirms each document on RIB, then submits. This page does not update by itself — use <b>Refresh Status</b> to pick up the result.</p>'
-    +'<div class="box"><div class="box-row"><span class="pulse"></span><b>Waiting for customer submission</b></div>'
-    +'<div class="box-sub">Last refreshed '+st.lr+' · no submission received yet</div></div>'
-    +'<div class="sub">Documents for review on RIB</div>'
-    +'<ul class="dlist"><li>Product Disclosure Sheet</li><li>Second Schedule Part I</li><li>HP Agreement &amp; T&amp;C</li>'
-    +'<li class="na">Appendix 4 — not applicable (new vehicle)</li></ul>'
-    +'<div class="actions"><button class="btn pri" id="bRef" onclick="doRefresh()">Refresh Status</button>'
-    +'<button class="btn sec" onclick="openRIB()">Open RIB Link</button></div>';
-}
-function viewOTP(st){
-  return '<div class="eyebrow warn">STEP 3 OF 3 · OTP FALLBACK</div>'
-    +'<h3>OTP verification at RIB'+mk(4)+'</h3>'
-    +'<p class="desc">Fingerprint confirmation did not match after 3 attempts, so confirmation has moved to OTP. The customer receives and enters the OTP on RIB. Use <b>Refresh Status</b> to pick up the result.</p>'
-    +'<div class="box warn">'+kv('OTP status','Sent · 14:20:05')+kv('Valid until','14:30:05 (10 minutes)')+kv('Last refreshed',st.lr)+'</div>'
-    +'<div class="actions"><button class="btn pri" id="bRef" onclick="doRefresh()">Refresh Status</button>'
-    +'<button class="btn sec" onclick="resendOTP()">Resend OTP</button></div>'
-    +'<p class="foot">Customer cannot complete OTP? Use <b>Change method</b> above to switch to Manual Acceptance.</p>';
-}
-function viewDone(){
-  var docs=[['HP Agreement & T&C','E-signed'],['Second Schedule Part I','E-signed'],
+// ── views: eyebrow → title → description → status → actions ──
+var VIEWS={
+  s1:function(){
+    return '<div class="eyebrow">Step 1 of 3</div>'
+      +'<div class="ttl">Identity verification'+mk(4)+'</div>'
+      +'<p class="desc">Insert the customer\'s MyKad and read it, then ask the customer to place their thumb on the scanner when light is On.</p>'
+      +'<div class="box">'+kv('Device',stTxt('pri','Reader is ready'))+kv('MyKad','Not read yet')+'</div>'
+      +'<div class="actions"><button class="btn pri" onclick="toast(\'Reading MyKad…\')">Read MyKad</button></div>'
+      +'<p class="foot">Up to 3 attempts. After 3 unmatched results the case moves to Manual Acceptance.</p>';
+  },
+  rib:function(st){
+    return '<div class="eyebrow">Step 2 of 3</div>'
+      +'<div class="ttl">Customer reviewing at RIB'+mk(4)+'</div>'
+      +'<p class="desc">The customer reads and confirms each document on RIB, then submits. This page does not update by itself — use Refresh Status to pick up the result.</p>'
+      +'<div class="box"><div class="box-row"><span class="pulse"></span>Waiting for customer submission</div>'
+      +'<div class="box-sub">Last refreshed '+st.lr+' · no submission received yet</div></div>'
+      +'<div class="sub">Documents for review on RIB</div>'
+      +'<ul class="dlist"><li>Product Disclosure Sheet</li><li>Second Schedule Part I</li><li>HP Agreement &amp; T&amp;C</li>'
+      +'<li class="na">Appendix 4 — not applicable (new vehicle)</li></ul>'
+      +'<div class="actions"><button class="btn pri" id="bRef" onclick="doRefresh()">Refresh Status</button>'
+      +'<button class="btn sec" onclick="toast(\'Opens the RIB portal in a new browser tab.\')">Open RIB Link</button></div>';
+  },
+  otp:function(st){
+    return '<div class="eyebrow amb">Step 3 of 3 · OTP fallback</div>'
+      +'<div class="ttl">OTP verification at RIB'+mk(4)+'</div>'
+      +'<p class="desc">Fingerprint confirmation did not match after 3 attempts, so confirmation has moved to OTP. The customer receives and enters the OTP on RIB. Use Refresh Status to pick up the result.</p>'
+      +'<div class="box amb">'+kv('OTP status','Sent · 14:20:05')+kv('Valid until','14:30:05 (10 minutes)')+kv('Last refreshed',st.lr)+'</div>'
+      +'<div class="actions"><button class="btn pri" id="bRef" onclick="doRefresh()">Refresh Status</button>'
+      +'<button class="btn sec" onclick="toast(\'Resend OTP — to confirm whether CrediOS can trigger it (FSD: OTP is owned by RIB).\')">Resend OTP</button></div>'
+      +'<p class="foot">Customer cannot complete OTP? Go back to Signing mode above and choose Manual Acceptance.</p>';
+  },
+  mbio:function(){
+    return '<div class="eyebrow">Identity verification · Guarantor</div>'
+      +'<div class="ttl">Reader is ready'+mk(4)+'</div>'
+      +'<p class="desc">MyKad has been read for the guarantor. Please place your thumb on the scanner when light is On.</p>'
+      +'<div class="box">'+kv('Device',stTxt('pri','Connected'))+kv('MyKad','60-12-2597236 · read OK')+'</div>'
+      +'<div class="actions"><button class="btn pri" onclick="toast(\'Scanning fingerprint…\')">Scan Fingerprint</button>'
+      +'<button class="btn sec" onclick="toast(\'Offline verification — physical report required.\')">Proceed Offline</button></div>'
+      +'<p class="foot">Proceed Offline requires a physical biometric report uploaded to Document Centre before disbursement.</p>'
+      +'<div class="sub">Documents this signer signs on paper</div>'
+      +paperDocs(['HP Agreement &amp; T&amp;C','Second Schedule Part I']);
+  },
+  mverified:function(){
+    return '<div class="eyebrow">Identity verification · Primary applicant</div>'
+      +'<div class="ttl">Identity verified'+mk(4)+'</div>'
+      +'<p class="desc">Fingerprint matched on 02-12-2026 10:14:22. Recorded as Manual Acceptance Verification; the Biometric Report is archived automatically.</p>'
+      +'<div class="sub">Documents this signer signs on paper</div>'
+      +paperDocs(['HP Agreement &amp; T&amp;C','Second Schedule Part I','Product Disclosure Sheet']);
+  }
+};
+
+function doneHTML(){
+  var docs=[['HP Agreement &amp; T&amp;C','E-signed'],['Second Schedule Part I','E-signed'],
             ['Product Disclosure Sheet','E-signed'],['Biometric Scanning Result','System generated']];
-  var rows=docs.map(function(d){
-    return '<div class="doc"><span>'+d[0].replace('&','&amp;')+'</span><span>'+d[1]+'</span><span><span class="tag done">Archived</span></span>'
-      +'<span><button class="lnk" onclick="viewDoc()">View</button></span></div>';
-  }).join('')
-    +'<div class="doc na"><span>Appendix 4</span><span>Not applicable</span><span>—</span><span></span></div>';
-  return '<div class="done-wrap">'
-    +'<div class="result"><span class="ic">'+CHECK+'</span>'
-    +  '<div><h3>E-Acceptance completed'+mk(4)+'</h3><div class="meta">01-12-2026 16:50:29 · Confirmed via Biometric</div></div>'
-    +  '<div class="acts"><button class="btn sec" onclick="openLog()">View E-Acceptance Log</button>'
+  return '<div class="donewrap">'
+    +'<div class="res"><span class="ic">'+CHECK+'</span>'
+    +  '<div><div class="ttl">E-Acceptance completed'+mk(4)+'</div><div class="meta">01-12-2026 16:50:29 · Confirmed via Biometric</div></div>'
+    +  '<div class="acts"><button class="btn sec" onclick="toast(\'Opens the E-Acceptance Log.\')">E-Acceptance Log</button>'
     +  '<button class="btn sec" onclick="openBioReport()">Biometric Report</button></div></div>'
-    +'<div class="sub">Signed documents <span class="m">· archived to Document Centre</span></div>'
+    +'<div class="sub" style="margin-top:32px">Signed documents · archived to Document Centre</div>'
     +'<div class="doc hd"><span>Document</span><span>Signing</span><span>Archive</span><span></span></div>'
-    +rows
-    +'<div class="next-box"><b>Next step</b> — prepare the disbursement documents, then run <b>Proceed to CRA</b>. Completing acceptance does not submit the case to CRA automatically.</div>'
+    +docs.map(function(d){
+      return '<div class="doc"><span>'+d[0]+'</span><span class="muted">'+d[1]+'</span><span>'+stTxt('pri','Archived')+'</span>'
+        +'<span><button class="lnk" onclick="viewDoc()">View</button></span></div>';
+    }).join('')
+    +'<div class="doc na"><span>Appendix 4</span><span>Not applicable</span><span>—</span><span></span></div>'
+    +'<div class="next-box">Next step — prepare the disbursement documents, then run Proceed to CRA. Completing acceptance does not submit the case to CRA automatically.</div>'
     +'</div>';
 }
-function viewManualBio(){
-  return '<div class="eyebrow">IDENTITY VERIFICATION · GUARANTOR</div>'
-    +'<h3>Reader is ready'+mk(4)+'</h3>'
-    +'<p class="desc">MyKad has been read for the guarantor. Please place your thumb on the scanner when light is On.</p>'
-    +'<div class="box">'+kv('Device','Connected')+kv('MyKad','60-12-2597236 · read OK')+'</div>'
-    +'<div class="actions"><button class="btn pri" onclick="scanFP()">Scan Fingerprint</button>'
-    +'<button class="btn sec" onclick="proceedOffline()">Proceed Offline</button></div>'
-    +'<p class="foot">Proceed Offline requires a physical biometric report uploaded to Document Centre before disbursement.</p>'
-    +'<div class="sub">Documents this signer signs on paper</div>'
-    +paperDocs(['HP Agreement &amp; T&amp;C','Second Schedule Part I']);
-}
-function viewManualVerified(){
-  return '<div class="eyebrow">IDENTITY VERIFICATION · PRIMARY APPLICANT</div>'
-    +'<h3>Identity verified'+mk(4)+'</h3>'
-    +'<p class="desc">Fingerprint matched on 02-12-2026 10:14:22. Recorded as Manual Acceptance Verification; the Biometric Report is archived automatically.</p>'
-    +'<div class="sub">Documents this signer signs on paper</div>'
-    +paperDocs(['HP Agreement &amp; T&amp;C','Second Schedule Part I','Product Disclosure Sheet']);
+
+// ── mode selection (first entry, and where "Signing mode" leads back to) ──
+function selectHTML(st){
+  var ea='<div class="mcard'+(selMode==='ea'?' on':'')+'" onclick="pickMode(\'ea\')"><span class="radio"></span><div>'
+    +'<h5>E-Acceptance <span class="chip">Default</span></h5>'
+    +'<p>Fully electronic. The customer verifies identity by fingerprint and reviews and accepts the documents on the RIB portal.</p>'
+    +'<div class="meta">Biometric + e-signing on RIB<br>Primary applicant only · no guarantor</div></div></div>';
+  var mn='<div class="mcard'+(selMode==='manual'?' on':'')+'" onclick="pickMode(\'manual\')"><span class="radio"></span><div>'
+    +'<h5>Manual Acceptance</h5>'
+    +'<p>Paper signing. Download the signing documents, have each signer sign on paper, then upload the signed copies.</p>'
+    +'<div class="meta">Biometric optional · paper signing<br>All signers, including guarantors</div></div></div>';
+  return '<div class="sel">'
+    +'<div class="ttl">Select signing mode'+mk(0)+'</div>'
+    +'<p class="desc">The signing mode applies to all signers on this case.</p>'
+    +'<div class="mcards">'+(st.eaOk?ea:'')+mn+'</div>'
+    +(st.eaOk?'':'<p class="sel-note">E-Acceptance is not available for this case — it has a guarantor.</p>')
+    +'<div class="actions"><button class="btn pri" onclick="continueMode()">Continue</button></div>'
+    +'</div>';
 }
 
-function panelHTML(st){
+function accHTML(st){
+  var h='<section class="card acc">'+crumbHTML(st);
+  if(st.view==='select')return h+selectHTML(st)+'</section>';
   var s=st.signers[st.active];
-  var body;
-  if(s.view==='done'){
-    body=viewDone();
-  } else {
-    var v={rib:viewRIB,otp:viewOTP,mbio:viewManualBio,mverified:viewManualVerified}[s.view](st);
-    body='<div class="sbody">'+detHTML(s.det)+'<div class="curstep">'+v+'</div></div>';
-  }
-  return '<div class="spanel">'+(s.steps?stepsHTML(s.steps):'')+body+'</div>';
+  h+=tabsHTML(st);
+  if(s.steps)h+=stepsHTML(s.steps);
+  if(s.view==='done')h+=doneHTML();
+  else h+='<div class="sbody">'+detHTML(s.det)+'<div class="mcol">'+VIEWS[s.view](st)+'</div></div>';
+  return h+'</section>';
 }
 
 function render(){
   var st=STATES[cur];
-  document.getElementById('page').innerHTML=caseHTML(st)+tabsHTML(st)+panelHTML(st);
-  document.querySelectorAll('.proto button[data-k]').forEach(function(b){b.classList.toggle('on',b.dataset.k===cur);});
+  document.getElementById('page').innerHTML=caseHTML(st)+accHTML(st);
+  var hl=(cur==='select'&&selFrom)?selFrom:cur;
+  document.querySelectorAll('.proto button[data-k]').forEach(function(b){b.classList.toggle('on',b.dataset.k===hl);});
   document.getElementById('bAnno').textContent='标注 '+(anno?'ON':'OFF');
 }
 
 // ── interactions ──
-function setState(k){cur=k;render();}
+function setState(k){
+  if(k==='select'){STATES.select.case=CASE_W;STATES.select.eaOk=true;selMode='ea';selFrom=null;}
+  cur=k;render();window.scrollTo(0,0);
+}
+// "Signing mode" crumb → back to the selection page for the same case
+function goSelect(){
+  var from=STATES[cur];
+  STATES.select.case=from.case;
+  STATES.select.eaOk=from.eaOk!==false;
+  selMode=(!STATES.select.eaOk||from.acc[0]==='Manual Acceptance')?'manual':'ea';
+  selFrom=cur;cur='select';render();
+}
+function pickMode(m){selMode=m;render();}
+function continueMode(){
+  if(selMode==='ea'){selFrom=null;cur='s1';render();return;}
+  if(selFrom==='multi'){selFrom=null;cur='multi';render();return;}
+  toast('Opens the Manual Acceptance flow — see ⑤ Multi-signer for its layout.');
+}
 function selectSigner(i){STATES[cur].active=i;render();}
 function toggleAnno(){anno=!anno;render();}
 function toggleNotes(){document.getElementById('notes').classList.toggle('open');}
 function openNote(n){
-  var box=document.getElementById('notes');
-  box.classList.add('open');
+  document.getElementById('notes').classList.add('open');
   document.querySelectorAll('.note').forEach(function(x){x.classList.remove('hl');});
   var el=document.getElementById('n'+n);
   el.classList.add('hl');
@@ -505,14 +575,8 @@ function toast(msg){
   t.textContent=msg;t.classList.add('on');
   clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('on');},2200);
 }
-function changeMethod(){toast('Returns to the signing-method selection. Available until acceptance is completed.');}
-function openRIB(){toast('Opens the RIB portal in a new browser tab.');}
-function resendOTP(){toast('Resend OTP — to be confirmed whether CrediOS can trigger this (FSD: OTP is owned by RIB).');}
 function openBioReport(){toast('Opens the Biometric Report — every attempt for this signer, one row each.');}
-function openLog(){toast('Opens the E-Acceptance Log.');}
 function viewDoc(){toast('Opens the document.');}
-function scanFP(){toast('Scanning fingerprint…');}
-function proceedOffline(){toast('Marks this signer as offline verification — physical report required.');}
 
 render();
 </script>
